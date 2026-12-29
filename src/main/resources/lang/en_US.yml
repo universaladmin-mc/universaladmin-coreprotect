@@ -43,7 +43,7 @@ coreprotect:
     timed-out-hint: "<gray>Given up after {0}. A shorter time or a place makes it faster."
     busy: "<yellow>Your last lookup is still running"
     busy-hint: "<gray>Wait a moment, then click Refresh."
-    no-answer: "<red>CoreProtect did not answer. Its database may be busy - try again in a moment."
+    no-answer: "<red>CoreProtect did not answer. Its database may be busy, or there is nothing in it yet - try again in a moment."
   home:
     title: "<gold><bold>Block log"
     row-status: "<aqua>Status"
@@ -69,6 +69,7 @@ coreprotect:
       rollback: "<white>Rollback #{0}: {1}"
       restore: "<white>Restore #{0}: {1}"
     undone: "<gray>Taken back by #{0}"
+    all: "<white>All of them: {0}"
     click-undo: "<yellow>Click: take it back (preview first)"
   changes:
     title-of: "<gold>What did {0} do?"

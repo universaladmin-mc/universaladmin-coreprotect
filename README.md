@@ -42,7 +42,7 @@ menus stay and say what is the matter.
     preview nobody can start one, and a preview is good for ten minutes.
   - One at a time on the whole server, with limits for time, radius and size.
   - Afterwards a button takes it back: a restore of exactly the same
-    selection. The last 27 stay in the menu, also after a restart.
+    selection. The menu keeps the last 27, also after a restart.
   - The audit log gets who did it, about whom, where and the numbers.
 - **After a ban for griefing**, whoever banned gets a line in the chat to look
   up what the player did or to fill in a rollback. Nothing happens on its own.
@@ -54,7 +54,11 @@ Chat messages, commands and the texts of signs are in CoreProtect's log too,
 but are never shown here.
 
 Lookups run in the background and never hold up the server. One that takes
-too long is given up, and so is one whose menu you close.
+too long is given up, and so is one whose menu you close. If CoreProtect's
+database is busy, the menu says that it did not answer - never that nothing
+happened. A rollback changes the world on the server's main thread, as with
+CoreProtect's own command: a very large one can be felt for a moment.
+`coreprotect.rollback.max-entries` is the limit for that.
 
 ## Commands
 

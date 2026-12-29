@@ -43,7 +43,7 @@ coreprotect:
     timed-out-hint: "<gray>Nach {0} abgebrochen. Mit kürzerer Zeit oder einem Ort geht es schneller."
     busy: "<yellow>Deine letzte Abfrage läuft noch"
     busy-hint: "<gray>Warte einen Moment und klicke dann auf Aktualisieren."
-    no-answer: "<red>CoreProtect hat nicht geantwortet. Vielleicht ist seine Datenbank beschäftigt - versuche es gleich noch einmal."
+    no-answer: "<red>CoreProtect hat nicht geantwortet. Vielleicht ist seine Datenbank beschäftigt oder noch leer - versuche es gleich noch einmal."
   home:
     title: "<gold><bold>Block-Protokoll"
     row-status: "<aqua>Status"
@@ -69,6 +69,7 @@ coreprotect:
       rollback: "<white>Rollback #{0}: {1}"
       restore: "<white>Wiederherstellung #{0}: {1}"
     undone: "<gray>Rückgängig gemacht durch #{0}"
+    all: "<white>Alle ansehen: {0}"
     click-undo: "<yellow>Klick: rückgängig machen (erst Vorschau)"
   changes:
     title-of: "<gold>Was hat {0} gemacht?"

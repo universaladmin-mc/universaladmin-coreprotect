@@ -48,11 +48,13 @@ final class CoreProtectLog implements BlockLog {
     private final Plugin plugin;
     private final CoreProtectAPI api;
     private final Supplier<LogState> state;
+    private final SureAnswer sure;
 
     CoreProtectLog(Plugin plugin, Supplier<LogState> state) {
         this.plugin = plugin;
         this.api = ((CoreProtect) plugin).getAPI();
         this.state = state;
+        this.sure = new SureAnswer(state, this::answers);
     }
 
     private static boolean isContainer(String name) {
@@ -92,12 +94,12 @@ final class CoreProtectLog implements BlockLog {
                 if (query.kinds().contains(ChangeKind.PLACED)) {
                     actions.add(BlockAction.PLACE);
                 }
-                for (BlockResult row : answered(api.blockLookup(options.blockActions(actions).build()))) {
+                for (BlockResult row : sure.to(() -> api.blockLookup(options.blockActions(actions).build()))) {
                     changes.add(block(row, row.getActionId() == BlockAction.BREAK.id() ? ChangeKind.BROKEN : ChangeKind.PLACED));
                 }
             }
             case OPENED -> {
-                for (BlockResult row : answered(api.blockLookup(options.blockActions(List.of(BlockAction.INTERACTION))
+                for (BlockResult row : sure.to(() -> api.blockLookup(options.blockActions(List.of(BlockAction.INTERACTION))
                         .includeMaterials(CONTAINERS).build()))) {
                     changes.add(block(row, ChangeKind.OPENED));
                 }
@@ -110,14 +112,14 @@ final class CoreProtectLog implements BlockLog {
                 if (query.kinds().contains(ChangeKind.ADDED)) {
                     actions.add(ContainerAction.ADD);
                 }
-                for (ContainerResult row : answered(api.containerLookup(options.containerActions(actions).build()))) {
+                for (ContainerResult row : sure.to(() -> api.containerLookup(options.containerActions(actions).build()))) {
                     changes.add(new Change(row.getTimestamp() / 1000, row.getPlayer(),
                             row.getActionId() == ContainerAction.REMOVE.id() ? ChangeKind.TAKEN : ChangeKind.ADDED,
                             name(row.getType()), row.getAmount(), row.worldName(), row.getX(), row.getY(), row.getZ(), row.isRolledBack()));
                 }
             }
             case KILLS -> {
-                for (EntityResult row : answered(api.entityLookup(options.entityActions(List.of(EntityAction.KILL)).build()))) {
+                for (EntityResult row : sure.to(() -> api.entityLookup(options.entityActions(List.of(EntityAction.KILL)).build()))) {
                     changes.add(new Change(row.getTimestamp() / 1000, row.getPlayer(), ChangeKind.KILLED, name(row.getEntityType()), 1,
                             row.worldName(), row.getX(), row.getY(), row.getZ(), row.isRolledBack()));
                 }
@@ -144,8 +146,9 @@ final class CoreProtectLog implements BlockLog {
     /** The same question a rollback asks, so the preview shows what it will find. */
     private List<Change> blocks(Selection selection, List<String> names, List<String> without, int limit) throws BlockLogException {
         List<Change> changes = new ArrayList<>();
-        for (String[] row : answered(api.performPartialLookup(secondsSince(selection.since()), names, without, List.of(), List.of(),
-                BLOCKS, selection.area().radius(), middle(selection.area()), 0, limit))) {
+        Location middle = middle(selection.area());
+        for (String[] row : sure.to(() -> api.performPartialLookup(secondsSince(selection.since()), names, without, List.of(), List.of(),
+                BLOCKS, selection.area().radius(), middle, 0, limit))) {
             ParseResult parsed = api.parseResult(row);
             Change change = new Change(parsed.getTimestamp() / 1000, parsed.getPlayer(),
                     parsed.getActionId() == BlockAction.BREAK.id() ? ChangeKind.BROKEN : ChangeKind.PLACED,
@@ -186,15 +189,10 @@ final class CoreProtectLog implements BlockLog {
         return new Location(world, area.x(), area.y(), area.z());
     }
 
-    /** An empty answer may mean that the database was busy; a missing one always means something like that. */
-    private <T> List<T> answered(List<T> rows) throws BlockLogException {
-        if (rows == null || rows.isEmpty()) {
-            LogState now = state.get();
-            if (now != LogState.READY || rows == null) {
-                throw new BlockLogException(now);
-            }
-        }
-        return rows;
+    /** The last entry about any block: a log that is in use has one. */
+    private boolean answers() {
+        List<BlockResult> last = api.blockLookup(LookupOptions.builder().limit(0, 1).build());
+        return last != null && !last.isEmpty();
     }
 
     private static String name(Enum<?> type) {
