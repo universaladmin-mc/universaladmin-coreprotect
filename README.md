@@ -38,11 +38,11 @@ all-in-one admin plugin for Paper.
 | UniversalAdmin | 2.4 or newer |
 | CoreProtect | 25.0 or newer, in a version for your Paper, with `api-enabled: true` in its `config.yml`, which is the default |
 
-Tried on Paper 1.21.11 and 26.3 with CoreProtect 25.0, both on DuckDB, its
-default for a new installation, and on SQLite. MySQL and ClickHouse should work
-the same, since everything goes through CoreProtect's API, but are not tested.
-CoreProtect 25.0 does not start on 26.4 yet. Spigot, CraftBukkit and Folia are
-not supported.
+Tried with CoreProtect 25.0 on Paper 1.21.11 and 26.3, on each with DuckDB, its
+default for a new installation, and with SQLite, and on 1.21.7 with SQLite.
+MySQL and ClickHouse should work the same, since everything goes through
+CoreProtect's API, but are not tested. CoreProtect 25.0 does not start on 26.4
+yet. Spigot, CraftBukkit and Folia are not supported.
 
 ## Installation
 
