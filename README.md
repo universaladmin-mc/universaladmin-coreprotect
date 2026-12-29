@@ -1,117 +1,161 @@
+<img src="assets/icon.png" alt="UniversalAdmin CoreProtect" width="96" align="right">
+
 # UniversalAdmin CoreProtect
 
 [![Build](https://github.com/universaladmin-mc/universaladmin-coreprotect/actions/workflows/build.yml/badge.svg)](https://github.com/universaladmin-mc/universaladmin-coreprotect/actions/workflows/build.yml)
 [![License](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/universaladmin-mc/universaladmin-coreprotect?label=release)](https://github.com/universaladmin-mc/universaladmin-coreprotect/releases/latest)
 
-[CoreProtect](https://www.coreprotect.net/) in the menus of UniversalAdmin:
-who broke, placed, opened or took what, from a player's profile or from the
-place of a report - and rollbacks that always show a preview first and can be
-taken back with a click.
+The block log of [CoreProtect](https://www.coreprotect.net/) in
+UniversalAdmin's menu: who broke, placed, opened or took what, from a player's
+profile or from the place of a report - and rollbacks that always show a
+preview first and can be taken back with a click.
 
-An official extension for [UniversalAdmin](https://github.com/universaladmin-mc/UniversalAdmin),
-the free all-in-one admin plugin for Paper.
-
-| Needs | Versions |
-|---|---|
-| Paper | 1.21.7 - 1.21.11 and 26.1.1 - 26.4.1, on Java 21 or newer |
-| UniversalAdmin | 2.4.0 or newer |
-| CoreProtect | 25.0 or newer (its API version 13), with `api-enabled: true` in its `config.yml`, which is the default |
-
-Which Minecraft versions CoreProtect itself runs on is up to CoreProtect, and
-a new Minecraft version usually needs a new CoreProtect: 25.0 starts on up to
-26.3, but not on 26.4 yet. Without CoreProtect, with an older one, with its
-API switched off or while it deletes old entries, the menus stay and say what
-is the matter.
+An official extension for
+[UniversalAdmin](https://github.com/universaladmin-mc/UniversalAdmin), the free
+all-in-one admin plugin for Paper.
 
 ## What it does
 
-- **"What did they do?"** on a player's profile: blocks broken and placed,
+- **"What did they do?" on a player's profile:** blocks broken and placed,
   creatures killed, containers opened, items taken out and put in, newest
-  first. The same thing done several times within a minute is one line
-  ("64x Stone broken"). Filters for the kind, the time and the place
-  (everywhere, around you, anywhere else); a click teleports you there, a
-  right click shows what else happened around it.
-- **"What happened there?"** on the page of a report: who did what around the
-  place where the report was made, reaching back at least a day before it.
-  Not only what the reported player did - often it was somebody else.
-- **`/admin blocks here [radius] [time]`**: the same for where you stand.
-- **Roll back and restore** with a form for player, time and radius:
-  - First a preview: how many blocks come back and vanish, of which kinds, in
-    which area and between which heights, how many chunks are not loaded, and
-    how many of these blocks somebody else has changed since.
-  - Then a confirmation that repeats these numbers. Without having seen a
-    preview nobody can start one, and a preview is good for ten minutes.
-  - One at a time on the whole server, with limits for time, radius and size.
-  - Afterwards a button takes it back: a restore of exactly the same
-    selection. The menu keeps the last 27, also after a restart.
-  - The audit log gets who did it, about whom, where and the numbers.
-- **After a ban for griefing**, whoever banned gets a line in the chat to look
+  first, with filters for the kind, the time and the place.
+- **"What happened there?" on the page of a report:** who did what around the
+  place where the report was made, reaching back at least a day before it. Not
+  only what the reported player did - often it was somebody else.
+- **Roll back and restore:** with a form for player, time and radius, a
+  preview, a confirmation that repeats its numbers, and a button that takes it
+  back. The audit log gets who did it, about whom, where and the numbers.
+- **After a ban for griefing:** whoever banned gets a line in the chat to look
   up what the player did or to fill in a rollback. Nothing happens on its own.
 
-Rollbacks here are about blocks only - CoreProtect's API does not offer the
-contents of containers. A rolled back chest comes back empty; the preview has
-a button that puts CoreProtect's own command for the items into your chat.
-Chat messages, commands and the texts of signs are in CoreProtect's log too,
-but are never shown here.
+## Requirements
 
-Lookups run in the background and never hold up the server. One that takes
-too long is given up, and so is one whose menu you close. If CoreProtect's
-database is busy, the menu says that it did not answer - never that nothing
-happened. A rollback changes the world on the server's main thread, as with
-CoreProtect's own command: a very large one can be felt for a moment.
-`coreprotect.rollback.max-entries` is the limit for that.
-
-## Commands
-
-| Command | |
+| | Supported versions |
 |---|---|
-| `/admin blocks` | the menu: look up, roll back, and take back earlier rollbacks |
-| `/admin blocks <player> [time]` | what a player did, e.g. `/admin blocks Nick 3d`; also `#tnt`, `#fire`, ... |
-| `/admin blocks here [radius] [time]` | what happened around you |
-| `/admin blocks rollback [player]`, `restore [player]` | the form for it |
-| `/admin blocks undo [number]` | the preview of taking back a rollback, by default the last one |
+| Paper | 1.21.7 - 1.21.11, 26.1.1 - 26.4.1 |
+| Java | the one your Paper version needs (21 or newer) |
+| UniversalAdmin | 2.4 or newer |
+| CoreProtect | 25.0 or newer, in a version for your Paper, with `api-enabled: true` in its `config.yml`, which is the default |
 
-## Permissions
-
-All of them are for operators only until you give them out.
-
-| Permission | |
-|---|---|
-| `universaladmin.coreprotect.lookup` | see broken and placed blocks and kills |
-| `universaladmin.coreprotect.containers` | also see opened containers and items taken out or put in |
-| `universaladmin.coreprotect.teleport` | teleport to an entry |
-| `universaladmin.coreprotect.rollback` | roll back and restore what one player did |
-| `universaladmin.coreprotect.rollback.everybody` | the same without naming a player, for causes such as `#tnt`, and for players only CoreProtect remembers |
-
-Staff ranks count here too: whoever may not act against somebody cannot roll
-back their blocks either.
-
-## Settings
-
-In-game under `/admin` → Settings → coreprotect, or in UniversalAdmin's
-`config.yml`:
-
-| Setting | Default | |
-|---|---|---|
-| `coreprotect.lookup.radius` | `10` | how far a lookup around a place reaches at first, in blocks to each side |
-| `coreprotect.lookup.time-limit` | `20s` | a lookup that takes longer is given up |
-| `coreprotect.lookup.entries` | `1000` | how many entries are read at once; older ones follow with a click |
-| `coreprotect.rollback.max-time` | `7d` | how far back a rollback or restore may go |
-| `coreprotect.rollback.max-radius` | `50` | how far it may reach, in blocks to each side |
-| `coreprotect.rollback.max-entries` | `20000` | how many entries of the log it may be about |
-| `coreprotect.after-ban.offer` | `true` | offer a lookup after a ban for griefing |
-| `coreprotect.after-ban.words` | `grief`, `vandal`, `destroy`, `zerstör` | a ban is for griefing if its reason contains one of these |
-
-The texts are in English and German, in the language of each player's game,
-and can be changed in UniversalAdmin's own `lang/en_US.yml` and `de_DE.yml`.
+Tried on Paper 1.21.11 and 26.3 with CoreProtect 25.0, both on DuckDB, its
+default for a new installation, and on SQLite. MySQL and ClickHouse should work
+the same, since everything goes through CoreProtect's API, but are not tested.
+CoreProtect 25.0 does not start on 26.4 yet. Spigot, CraftBukkit and Folia are
+not supported.
 
 ## Installation
 
-Put the jar from the [releases](https://github.com/universaladmin-mc/universaladmin-coreprotect/releases)
-next to UniversalAdmin and CoreProtect in `plugins/` and restart the server.
-UniversalAdmin's update check covers this extension too.
+1. Put `universaladmin-coreprotect-<version>.jar` from the
+   [releases](https://github.com/universaladmin-mc/universaladmin-coreprotect/releases)
+   next to UniversalAdmin and CoreProtect into `plugins/`.
+2. Restart the server. `/admin modules` lists the extension.
 
-**Bugs and ideas:** [UniversalAdmin's issues](https://github.com/universaladmin-mc/UniversalAdmin/issues)
+There is nothing to set up. UniversalAdmin looks for new versions of the
+extension along with its own.
+
+## Lookups
+
+A click on an entry teleports you there, a right click shows what else happened
+around it. The same thing done several times within a minute is one line ("64x
+Stone broken"). `/admin blocks here` shows the same for where you stand.
+
+Lookups run in the background and never hold up the server. One that takes too
+long is given up, and so is one whose menu you close. If CoreProtect's database
+is busy, the menu says that it did not answer - never that nothing happened.
+
+## Rollbacks
+
+1. **The preview** says how many blocks come back and vanish, of which kinds, in
+   which area and between which heights, how many chunks are not loaded, and how
+   many of these blocks other players have changed since. CoreProtect goes by
+   the entries alone: what is rolled back already is set once more, and the
+   preview says how much that is.
+2. **The confirmation** repeats these numbers. Without having seen a preview
+   nobody can start one, and a preview is good for ten minutes. If more has
+   happened there by then, nothing is changed and you get the new numbers.
+3. **A second question** follows if other players would lose what they did there
+   since, and says on how many blocks. That does not come back when you take the
+   rollback back.
+4. **The way back** is a restore of exactly the same selection, also if the
+   player has another name by then. **Block log** in `/admin` keeps the last 27,
+   also after a restart, and also one that stopped in the middle because of
+   CoreProtect or because the server went down.
+
+Only one runs at a time on the whole server. It changes the world on the main
+thread, as with CoreProtect's own command: a very large one can be felt for a
+moment. `coreprotect.rollback.max-entries` is the limit for that.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `/admin blocks` | Opens the menu: look up, roll back, and take back earlier rollbacks |
+| `/admin blocks <player> [time]` | What a player did, e.g. `/admin blocks Nick 3d`; also `#tnt`, `#fire`, ... |
+| `/admin blocks here [radius] [time]` | What happened around you |
+| `/admin blocks rollback [player]` | The form for a rollback |
+| `/admin blocks restore [player]` | The form for a restore |
+| `/admin blocks undo [number]` | The preview of taking back a rollback, by default the last one |
+
+They work in the game, not on the console. `/co` stays CoreProtect's.
+
+## Permissions
+
+| Permission | Default | Allows |
+|---|---|---|
+| `universaladmin.coreprotect.lookup` | operators | Seeing broken and placed blocks and kills |
+| `universaladmin.coreprotect.containers` | operators | Also seeing opened containers and items taken out or put in |
+| `universaladmin.coreprotect.teleport` | operators | Teleporting to an entry |
+| `universaladmin.coreprotect.rollback` | operators | Rolling back and restoring what one player did |
+| `universaladmin.coreprotect.rollback.everybody` | operators | With the one above: the same without naming a player, for causes such as `#tnt`, and for players only CoreProtect remembers |
+
+Staff ranks count here, too: whoever may not act against somebody cannot roll
+back their blocks either.
+
+A lookup shows everything the log has, with name, time and coordinates: also
+what vanished staff did, and also to those who may not teleport there. Give
+`universaladmin.coreprotect.lookup` only to staff who may know that.
+
+## Settings
+
+In-game under `/admin` → **Settings** → coreprotect, or in UniversalAdmin's
+`config.yml`:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `coreprotect.lookup.radius` | `10` | How far a lookup around a place reaches at first, in blocks to each side |
+| `coreprotect.lookup.time-limit` | `20s` | A lookup that takes longer is given up |
+| `coreprotect.lookup.entries` | `1000` | How many entries are read at once; older ones follow with a click |
+| `coreprotect.rollback.max-time` | `7d` | How far back a rollback or restore may go |
+| `coreprotect.rollback.max-radius` | `50` | How far it may reach, in blocks to each side |
+| `coreprotect.rollback.max-entries` | `20000` | How many entries of the log it may be about |
+| `coreprotect.after-ban.offer` | `true` | Offer a lookup after a ban for griefing |
+| `coreprotect.after-ban.words` | `grief`, `vandal`, `destroy`, `zerstör` | A ban is for griefing if its reason contains one of these |
+
+The texts are in English and German, in the language of each player's game, and
+can be changed in UniversalAdmin's own `lang/en_US.yml` and `de_DE.yml`.
+
+## Good to know
+
+- **Blocks only:** CoreProtect's API does not offer the contents of containers
+  for a rollback. A rolled back chest comes back empty; the preview has a button
+  that puts CoreProtect's own command for the items into your chat.
+- **Left out on purpose:** chat messages, commands and the texts of signs are in
+  CoreProtect's log, too, but are never shown here.
+- **Nicks:** CoreProtect knows players by the name everybody saw at that moment.
+  What somebody did under a nick of UniversalAdmin is listed under the nick, not
+  under their own name: look up both. While somebody wears a nick, whoever may
+  see through nicks gets both at once.
+- **Without CoreProtect,** with an older one, with its API switched off or while
+  it deletes old entries, the menus stay and say what is the matter.
+
+## Support
+
+- Documentation:
+  [UniversalAdmin CoreProtect](https://universaladmin-mc.github.io/UniversalAdmin/extensions/coreprotect/)
+- Bugs and ideas:
+  [issues of UniversalAdmin](https://github.com/universaladmin-mc/UniversalAdmin/issues),
+  the one place for all extensions
 
 ## Building
 
@@ -120,12 +164,12 @@ UniversalAdmin's update check covers this extension too.
 ```
 
 It compiles against the UniversalAdmin release named in `gradle.properties`
-(from Modrinth's Maven repository); `-PuniversaladminJar=<path>` builds
-against a local UniversalAdmin build instead. The build also checks the jar
-against the oldest and newest supported Paper and UniversalAdmin and against
-CoreProtect (`binaryCompatibility`). Releases: bump `version` in
-`build.gradle.kts`, add a `CHANGELOG.md` section, tag `v<version>` - the
-release workflow publishes to GitHub.
+(from Modrinth's Maven repository); `-PuniversaladminJar=<path>` builds against
+a local UniversalAdmin build instead. The build also checks the jar against the
+oldest and newest supported Paper and UniversalAdmin and against CoreProtect
+(`binaryCompatibility`). Releases: bump `version` in `build.gradle.kts`, add a
+`CHANGELOG.md` section, tag `v<version>` - the release workflow publishes to
+GitHub.
 
 ## License
 
