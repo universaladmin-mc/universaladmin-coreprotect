@@ -2,6 +2,14 @@
 
 Format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [1.0.2] - 2026-12-30
+
+### Fixed
+
+- Whoever has a lookup or the preview of a rollback open and loses the
+  permission for it can no longer go on using it: the menu closes with the next
+  click or update (UniversalAdmin 2.5 or newer).
+
 ## [1.0.1] - 2026-12-30
 
 ### Fixed

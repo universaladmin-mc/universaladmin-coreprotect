@@ -62,6 +62,11 @@ final class PreviewPage extends AbstractGuiPage {
     }
 
     @Override
+    protected boolean mayOpen(Player viewer) {
+        return viewer.hasPermission(CoreProtectPermissions.ROLLBACK.value());
+    }
+
+    @Override
     protected Component title(Player viewer) {
         return text("coreprotect.preview.title." + operation.key());
     }

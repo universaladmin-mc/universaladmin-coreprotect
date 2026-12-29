@@ -140,6 +140,11 @@ public final class ChangesPage extends AbstractGuiPage {
     }
 
     @Override
+    protected boolean mayOpen(Player viewer) {
+        return viewer.hasPermission(CoreProtectPermissions.LOOKUP.value());
+    }
+
+    @Override
     protected Component title(Player viewer) {
         return who != null ? text("coreprotect.changes.title-of", who)
                 : text("coreprotect.changes.title-at", Texts.number(area.x()), Texts.number(area.z()));
