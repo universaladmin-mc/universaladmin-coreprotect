@@ -17,10 +17,11 @@ the free all-in-one admin plugin for Paper.
 | UniversalAdmin | 2.4.0 or newer |
 | CoreProtect | 25.0 or newer (its API version 13), with `api-enabled: true` in its `config.yml`, which is the default |
 
-Which Minecraft versions CoreProtect itself runs on is up to CoreProtect: a
-new Minecraft version usually needs a new CoreProtect. Without it, with an
-older one, with its API switched off or while it deletes old entries, the
-menus stay and say what is the matter.
+Which Minecraft versions CoreProtect itself runs on is up to CoreProtect, and
+a new Minecraft version usually needs a new CoreProtect: 25.0 starts on up to
+26.3, but not on 26.4 yet. Without CoreProtect, with an older one, with its
+API switched off or while it deletes old entries, the menus stay and say what
+is the matter.
 
 ## What it does
 
