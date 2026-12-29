@@ -8,7 +8,7 @@ plugins {
 }
 
 group = "dev.universaladmin.coreprotect"
-version = "1.0.0"
+version = "1.0.1"
 base.archivesName.set("universaladmin-coreprotect")
 
 java {

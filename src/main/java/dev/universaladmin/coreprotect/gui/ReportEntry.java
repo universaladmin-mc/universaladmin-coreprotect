@@ -116,8 +116,15 @@ public final class ReportEntry implements PlayerMenuEntry {
                 desk.texts().text("coreprotect.report.choose"), withPlace, this::describe, this::open);
     }
 
-    /** The report the page is about, if its title says so: somebody may have taken the number out of that text. */
+    /**
+     * The report the page is about: the only one there is, or the one its
+     * title names. It does not if somebody has taken the number out of that
+     * text, or behind "More".
+     */
     static Optional<ReportPlaces.Place> shown(List<ReportPlaces.Place> found, String title, Function<ReportPlaces.Place, String> titleOf) {
+        if (found.size() == 1) {
+            return Optional.of(found.getFirst());
+        }
         List<ReportPlaces.Place> matching = found.stream().filter(place -> title.equals(titleOf.apply(place))).toList();
         return matching.size() == 1 ? Optional.of(matching.getFirst()) : Optional.empty();
     }

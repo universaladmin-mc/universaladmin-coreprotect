@@ -2,6 +2,16 @@
 
 Format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [1.0.1] - 2026-12-30
+
+### Fixed
+
+- The button that gives up what other players built, or contents, was too narrow
+  for its text, and the game moved it back and forth. It is short now; the
+  numbers are in the question above it.
+- "What happened there?" behind "More" on the page of a report asked which report
+  was meant even if there is only one.
+
 ## [1.0.0] - 2026-12-29
 
 First release. Needs UniversalAdmin 2.4 or newer and CoreProtect 25.0 or

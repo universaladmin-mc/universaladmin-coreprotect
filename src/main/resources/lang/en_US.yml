@@ -163,14 +163,13 @@ coreprotect:
     others:
       title: "<red>Overwrite what others did?"
       no-way-back: "<gray>Their blocks do not come back either if you take this back later."
-      confirm: "<red>Overwrite {0} block(s) of other players"
-      confirm-more: "<red>Overwrite {0} or more blocks of other players"
+      confirm: "<red>Overwrite their blocks"
     contents:
       title: "<red>Give up these contents?"
       no-way-back: "<gray>They do not come back either if you take this back later."
       no-way-back-both: "<gray>None of this comes back if you take the whole thing back later."
-      confirm: "<red>Give up the contents in {0} place(s)"
-      confirm-both: "<red>Overwrite {0} block(s), give up the contents in {1} place(s)"
+      confirm: "<red>Give up the contents"
+      confirm-both: "<red>Give up all of this"
     no-containers: "<gray>Contents do not come back: chests, frames and armor stands are empty."
     way-back: "<gray>Afterwards you can take it back in the block log."
     change: "<white>Change it"

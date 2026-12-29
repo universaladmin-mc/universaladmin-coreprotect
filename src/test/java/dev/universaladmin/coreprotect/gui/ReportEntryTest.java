@@ -22,5 +22,6 @@ class ReportEntryTest {
     void aTitleWithoutTheNumberSaysNothing() {
         assertEquals(Optional.empty(), ReportEntry.shown(List.of(NEWER, OLDER), "Report", place -> "Report"));
         assertEquals(Optional.of(OLDER), ReportEntry.shown(List.of(OLDER), "Report", place -> "Report"), "there is only one it can be");
+        assertEquals(Optional.of(OLDER), ReportEntry.shown(List.of(OLDER), "More", place -> "Report #" + place.report()), "behind More, too");
     }
 }

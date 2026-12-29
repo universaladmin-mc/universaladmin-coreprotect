@@ -163,14 +163,13 @@ coreprotect:
     others:
       title: "<red>Überschreiben, was andere gemacht haben?"
       no-way-back: "<gray>Auch wenn du das später rückgängig machst, kommen ihre Blöcke nicht zurück."
-      confirm: "<red>{0} Block/Blöcke anderer Spieler überschreiben"
-      confirm-more: "<red>{0} oder mehr Blöcke anderer Spieler überschreiben"
+      confirm: "<red>Blöcke überschreiben"
     contents:
       title: "<red>Inhalt aufgeben?"
       no-way-back: "<gray>Auch wenn du das später rückgängig machst, kommt er nicht zurück."
       no-way-back-both: "<gray>Auch wenn du das später rückgängig machst, kommt nichts davon zurück."
-      confirm: "<red>Inhalt an {0} Stelle(n) aufgeben"
-      confirm-both: "<red>{0} Block/Blöcke überschreiben, Inhalt an {1} Stelle(n) aufgeben"
+      confirm: "<red>Inhalt aufgeben"
+      confirm-both: "<red>Alles davon aufgeben"
     no-containers: "<gray>Inhalt kommt nicht zurück: Truhen, Rahmen und Rüstungsständer sind leer."
     way-back: "<gray>Danach kannst du es im Block-Protokoll rückgängig machen."
     change: "<white>Ändern"

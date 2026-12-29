@@ -242,20 +242,18 @@ final class PreviewPage extends AbstractGuiPage {
      * its own, which a second click on the first one does not answer.
      */
     private void confirmLosses(Player viewer, Preview preview) {
-        String contents = Texts.number(preview.contentsLost() + preview.contentsMaybeLost());
-        String others = Texts.number(preview.changedByOthers());
         GuiForm.Builder form = GuiForm.builder(text(preview.costsOthers() ? "coreprotect.preview.others.title" : "coreprotect.preview.contents.title"));
         losses(preview).forEach(form::message);
-        Component yes;
+        Component yes; // without the numbers above it: the game cuts off what is wider than the button
         if (!preview.costsContents()) {
             form.message(text("coreprotect.preview.others.no-way-back"));
-            yes = text(preview.losses().maybeMore() ? "coreprotect.preview.others.confirm-more" : "coreprotect.preview.others.confirm", others);
+            yes = text("coreprotect.preview.others.confirm");
         } else if (!preview.costsOthers()) {
             form.message(text("coreprotect.preview.contents.no-way-back"));
-            yes = text("coreprotect.preview.contents.confirm", contents);
+            yes = text("coreprotect.preview.contents.confirm");
         } else {
             form.message(text("coreprotect.preview.contents.no-way-back-both"));
-            yes = text("coreprotect.preview.contents.confirm-both", others + (preview.losses().maybeMore() ? "+" : ""), contents);
+            yes = text("coreprotect.preview.contents.confirm-both");
         }
         form.open(viewer, yes, text("gui.cancel"), answers -> run(viewer, preview, true), () -> open(viewer));
     }

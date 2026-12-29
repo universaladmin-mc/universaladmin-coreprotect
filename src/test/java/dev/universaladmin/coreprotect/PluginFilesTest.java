@@ -49,6 +49,30 @@ class PluginFilesTest {
         });
     }
 
+    /** The button of a form is 150 pixels wide. The game moves what does not fit back and forth, so nobody can read it at once. */
+    @Test
+    void theButtonsOfFormsShowTheirWholeText() throws Exception {
+        for (String locale : List.of("en_US", "de_DE")) {
+            Map<String, String> texts = bundled(locale);
+            for (String key : List.of("coreprotect.form.submit", "coreprotect.place-form.submit", "coreprotect.preview.others.confirm",
+                    "coreprotect.preview.contents.confirm", "coreprotect.preview.contents.confirm-both")) {
+                String shown = MiniMessage.miniMessage().stripTags(texts.get(key));
+                assertTrue(width(shown) <= 146, locale + ": " + key + " is " + width(shown) + " pixels wide");
+            }
+        }
+    }
+
+    /** In the game's own font, counting every letter that is not especially narrow as six pixels. */
+    private static int width(String text) {
+        return text.chars().map(letter -> switch (letter) {
+            case 'i', '!', ',', '.', ':', ';', '|', '\'' -> 2;
+            case 'l' -> 3;
+            case 't', 'I', ' ' -> 4;
+            case 'f', 'k', '(', ')', '"', '*', '<', '>' -> 5;
+            default -> 6;
+        }).sum();
+    }
+
     @Test
     void everyTextTheCodeNamesExists() throws Exception {
         Set<String> known = bundled("en_US").keySet();
