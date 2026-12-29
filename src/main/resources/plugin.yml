@@ -1,0 +1,8 @@
+name: UniversalAdminCoreProtect
+version: '${version}'
+main: dev.universaladmin.coreprotect.CoreProtectExtension
+api-version: '1.21.7'
+description: CoreProtect in UniversalAdmin's menus - who broke, placed, opened or took what, and rollbacks with a preview.
+website: https://github.com/universaladmin-mc/universaladmin-coreprotect
+depend: [UniversalAdmin]
+softdepend: [CoreProtect]

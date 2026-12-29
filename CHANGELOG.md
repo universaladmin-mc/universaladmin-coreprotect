@@ -1,0 +1,26 @@
+# Changelog
+
+Format follows [Keep a Changelog](https://keepachangelog.com/).
+
+## [1.0.0] - 2026-12-29
+
+First release. Needs UniversalAdmin 2.4.0 or newer and CoreProtect 25.0 or
+newer.
+
+### Added
+
+- "What did they do?" on a player's profile and `/admin blocks <player>`:
+  blocks broken and placed, creatures killed, containers opened and items
+  taken or put in, newest first, with filters for kind, time and place. The
+  same thing done several times within a minute is one line. A click
+  teleports there.
+- "What happened there?" on the page of a report, and `/admin blocks here`:
+  who did what around a place.
+- Rollbacks and restores of blocks: a form, always a preview with the numbers,
+  a confirmation that repeats them, limits for time, radius and size, one at a
+  time, and a button to take it back - also after a restart. Every one is in
+  the audit log.
+- A line in the chat after a ban for griefing, to look up what the player did.
+- Permissions of their own for looking, for what is in containers, for
+  teleporting, for rollbacks and for rollbacks without a player.
+- English and German texts.

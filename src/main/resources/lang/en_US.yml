@@ -1,0 +1,247 @@
+menu:
+  coreprotect:
+    coreprotect:
+      name: "<gold>Block log"
+      description: "<gray>Who broke, placed, opened or took what - and rollbacks with a preview."
+coreprotect:
+  everybody: "everybody"
+  state:
+    ready: "<green>CoreProtect {0} is ready."
+    missing: "<red>CoreProtect is not installed or did not start."
+    too-old: "<red>CoreProtect {0} is too old - version 25.0 or newer is needed."
+    api-off: "<red>CoreProtect does not let other plugins use it. Set <white>api-enabled: true</white> in its config.yml, then run <white>/co reload</white>."
+    purging: "<yellow>CoreProtect is deleting old entries right now. Try again when it is done."
+    converting: "<yellow>CoreProtect is converting its database right now. Try again when it is done."
+  # {0} is the amount, {1} the block, item or creature
+  entry:
+    broken: "<red>{0}x {1} <gray>broken"
+    placed: "<green>{0}x {1} <gray>placed"
+    killed: "<dark_red>{0}x {1} <gray>killed"
+    opened: "<yellow>{1} <gray>opened"
+    taken: "<gold>{0}x {1} <gray>taken out"
+    added: "<aqua>{0}x {1} <gray>put in"
+  kind:
+    all: "Everything"
+    broken: "Blocks broken"
+    placed: "Blocks placed"
+    killed: "Creatures killed"
+    opened: "Containers opened"
+    taken: "Items taken out"
+    added: "Items put in"
+  field:
+    who: "<gray>By: <white>{0}"
+    by: "<gray>By: <white>{0}"
+    time: "<gray>When: <white>{0} ago <dark_gray>({1})"
+    place: "<gray>Where: <white>{0}, {1} / {2} / {3}"
+    area: "<gray>Area: <white>{0}, up to {3} blocks around {1} / {2}"
+    entries: "<gray>{0} entries within a minute, put together"
+    undone: "<yellow>Rolled back"
+    undone-partly: "<yellow>{0} of them rolled back"
+  lookup:
+    refused: "<red>The block log cannot be asked right now"
+    timed-out: "<red>That took too long"
+    timed-out-hint: "<gray>Given up after {0}. A shorter time or a place makes it faster."
+    busy: "<yellow>Your last lookup is still running"
+    busy-hint: "<gray>Wait a moment, then click Refresh."
+    no-answer: "<red>CoreProtect did not answer. Its database may be busy - try again in a moment."
+  home:
+    title: "<gold><bold>Block log"
+    row-status: "<aqua>Status"
+    row-look: "<blue>Look up"
+    row-change: "<red>Roll back and restore"
+    row-latest: "<light_purple>Latest rollbacks"
+    ready: "<green>CoreProtect {0} is ready"
+    not-ready: "<red>CoreProtect is not ready"
+    here: "<white>What happened here?"
+    here-hint: "<gray>Everything around you, whoever did it."
+    player: "<white>What did a player do?"
+    player-hint: "<gray>Also players who are not online."
+    player-label: "Name of the player"
+    rollback: "<white>Roll back"
+    rollback-hint: "<gray>Undoes what somebody broke and placed. You see a preview first."
+    restore: "<white>Restore"
+    restore-hint: "<gray>Undoes a rollback. You see a preview first."
+    running:
+      rollback: "<yellow>Rolling back: {0}"
+      restore: "<yellow>Restoring: {0}"
+    running-since: "<gray>Running for {0}"
+    done:
+      rollback: "<white>Rollback #{0}: {1}"
+      restore: "<white>Restore #{0}: {1}"
+    undone: "<gray>Taken back by #{0}"
+    click-undo: "<yellow>Click: take it back (preview first)"
+  changes:
+    title-of: "<gold>What did {0} do?"
+    title-at: "<gold>What happened at {0} / {1}?"
+    empty: "<white>Nothing found"
+    empty-unknown: "<yellow>This server does not know a player called {0}. Is it spelled right?"
+    empty-hint: "<gray>Try a longer time, another place or everything instead of one kind."
+    page: "<gray>Page {0}/{1}"
+    page-more: "<gray>Page {0}/{1}, there is more"
+    read: "<gray>Entries read: {0}"
+    older: "<gray>Older entries »"
+    older-hint: "<gray>Reads the next ones from the log."
+    click-teleport: "<yellow>Click: teleport there"
+    click-around: "<yellow>Right click: what happened around it?"
+    click-player: "<yellow>Right click: what else did {0} do?"
+    filter-kind: "<white>What"
+    filter-time: "<white>Time"
+    filter-place: "<white>Place"
+    filter-selected: "<green>» "
+    filter-other: "<gray>   "
+    filter-hint: "<dark_gray>Click: next, right click: back"
+    time-last: "the last {0}"
+    time-all: "everything"
+    place-everywhere: "everywhere"
+    place-hint-here: "<yellow>Click: around me"
+    place-hint-everywhere: "<yellow>Click: everywhere"
+    place-hint-other: "<yellow>Right click: another place"
+  place-form:
+    title: "Look at a place"
+    intro: "All heights are included."
+    world: "World"
+    x: "X"
+    z: "Z"
+    submit: "<green>Look up"
+  form:
+    rollback:
+      title: "Roll back"
+      intro: "Undoes what was broken and placed. Nothing happens before you have seen a preview."
+    restore:
+      title: "Restore"
+      intro: "Undoes a rollback. Nothing happens before you have seen a preview."
+    limits: "<gray>At most {0} back and {1} blocks to each side."
+    player: "Player"
+    player-or-everybody: "Player (empty: everybody; #tnt, #fire: what these did)"
+    time: "How far back (for example 30m, 2h, 1d12h)"
+    radius: "Blocks to each side"
+    middle: "Middle"
+    at-place: "The place you looked at: {0}, {1} / {2}"
+    at-me: "Where I am"
+    submit: "<green>Preview"
+  preview:
+    title:
+      rollback: "<red>Preview: roll back"
+      restore: "<gold>Preview: restore"
+    loading: "<yellow>Working out what would change..."
+    row-facts: "<aqua>What would change"
+    row-appearing: "<green>These blocks come back"
+    row-disappearing: "<red>These blocks vanish"
+    what: "<white>Changes by {0}"
+    since: "<gray>Since: <white>{0} ago <dark_gray>({1})"
+    all-heights: "<gray>At every height"
+    blocks: "<white>Blocks that change: {0}"
+    appearing: "<green>Come back: {0}"
+    disappearing: "<red>Vanish: {0}"
+    entries: "<gray>Entries in the block log: <white>{0}"
+    heights: "<gray>Between height {0} and {1}"
+    people: "<gray>Different names: {0}"
+    already:
+      rollback: "<gray>Already rolled back, left as they are: {0}"
+      restore: "<gray>Not rolled back, left as they are: {0}"
+    chunks: "<white>Chunks: {0}"
+    all-loaded: "<gray>All of them are loaded."
+    unloaded: "<yellow>Not loaded: {0}, with {1} of the blocks. They get loaded for this."
+    kind: "<white>{0}x {1}"
+    kinds-more: "<gray>{0} more, of {1} other kinds"
+    warning: "<gold>Please note"
+    warn-everybody: "<gold>This is about everybody, not about one player."
+    warn-others: "<gold>Others have changed {0} of these blocks since. Their work gets overwritten."
+    warn-earlier: "<gold>Entries from an earlier rollback: {0}. They are restored as well."
+    confirm:
+      rollback: "<red>Roll back: {0} block(s)"
+      restore: "<gold>Restore: {0} block(s)"
+    confirm-hint: "<gray>You are asked once more."
+    confirm-who: "<gray>Changes by: <white>{0}"
+    no-containers: "<gray>What was in containers does not come back."
+    way-back: "<gray>Afterwards you can take it back in the block log."
+    change: "<white>Change it"
+    change-hint: "<gray>Another player, time or size."
+    containers: "<white>What about the contents of containers?"
+    containers-hint: "<gray>Only blocks are covered here. CoreProtect has a command of its own for items."
+    containers-click: "<yellow>Click: put the command in the chat"
+    containers-command: "<gray>Go to <white>{0}, {1} / {2}</white> first, then <click:suggest_command:''{3}''><hover:show_text:''<gray>Click to put it in your chat''><yellow><u>{3}</u></yellow></hover></click><gray>. Items the player still has are not taken from them."
+  rollback:
+    button: "<red>Roll back"
+    button-hint: "<gray>Undoes what one player did here. You see a preview first."
+    button-hint-of: "<gray>Undoes what {0} did. You see a preview first."
+    needs-player: "<red>Name a player. You do not have the permission to do this for everybody."
+    radius-too-big: "<red>At most {0} blocks to each side are allowed."
+    time-too-long: "<red>At most {0} back is allowed."
+    preview-old: "<red>This preview is older than 10 minutes. Click Refresh."
+    too-many: "<red>These are more than {0} entries. Choose a smaller area or a shorter time."
+    nothing: "<yellow>There is nothing to change."
+    not-started: "<red>CoreProtect did not start it - another rollback may be running. Nothing was changed."
+    aborted: "<red>CoreProtect stopped in the middle. Look at the place: some blocks may be changed."
+    running:
+      rollback: "<yellow>A rollback by {0} is still running. Wait until it is done."
+      restore: "<yellow>A restore by {0} is still running. Wait until it is done."
+  result:
+    rollback: "<green>Rolled back what <white>{1}</white> did <gray>(entries: {0}). <click:run_command:''/admin blocks undo {2}''><hover:show_text:''<gray>Shows a preview first''><yellow>[<u>Take it back</u>]</yellow></hover></click>"
+    rollback-everybody: "<green>Rolled back what everybody did <gray>(entries: {0}). <click:run_command:''/admin blocks undo {2}''><hover:show_text:''<gray>Shows a preview first''><yellow>[<u>Take it back</u>]</yellow></hover></click>"
+    restore: "<green>Restored what <white>{1}</white> did <gray>(entries: {0}). <click:run_command:''/admin blocks undo {2}''><hover:show_text:''<gray>Shows a preview first''><yellow>[<u>Take it back</u>]</yellow></hover></click>"
+    restore-everybody: "<green>Restored what everybody did <gray>(entries: {0}). <click:run_command:''/admin blocks undo {2}''><hover:show_text:''<gray>Shows a preview first''><yellow>[<u>Take it back</u>]</yellow></hover></click>"
+  teleport:
+    done: "<green>Teleported to <white>{0}</white>."
+    no-room: "<red>There is no safe place to stand near <white>{0}</white>. While you can fly you can go there anyway."
+    refused: "<red>The teleport was stopped by another plugin."
+  profile:
+    name: "<gold>What did they do?"
+    hint: "<gray>Blocks, creatures and containers, newest first."
+  report:
+    name: "<gold>What happened there?"
+    hint: "<gray>Who did what around the place of the report."
+    choose: "<gold>Which report?"
+    reason: "<gray>Reason: <white>{0}"
+    no-place: "<yellow>This report has no place."
+    other-server: "<yellow>This report was made on <white>{0}</white>. Look there."
+  after-ban:
+    look: "<gray>Banned for griefing: <click:run_command:''/admin blocks {0}''><hover:show_text:''<gray>Opens the block log''><yellow>[<u>What did {0} do?</u>]</yellow></hover></click>"
+    rollback: "<click:run_command:''/admin blocks rollback {0}''><hover:show_text:''<gray>Asks for time and size, then shows a preview''><red>[<u>Roll back</u>]</red></hover></click>"
+  command:
+    usage: "[here [radius] [time] | <player> [time] | rollback [player] | restore [player] | undo [number]]"
+    description: "Shows who broke, placed or took what, and rolls it back."
+    radius: "<red>The radius has to be between 1 and {0}."
+    nothing-to-undo: "<yellow>There is no such rollback, or it was taken back already."
+audit:
+  entry:
+    coreprotect:
+      rollback:
+        title: "Blocks rolled back"
+        text: "{0} rolled back {2} block change(s) by {1}: within {3} of {4}, the last {5}"
+      restore:
+        title: "Blocks restored"
+        text: "{0} restored {2} block change(s) by {1}: within {3} of {4}, the last {5}"
+      teleport:
+        title: "Teleported to the block log"
+        text: "{0} teleported to an entry by {1} at {2}"
+settings:
+  entry:
+    coreprotect:
+      lookup:
+        radius:
+          name: "Lookup: radius"
+          description: "How far a lookup around a place reaches at first, in blocks to each side."
+        time-limit:
+          name: "Lookup: time limit"
+          description: "A lookup that takes longer is given up."
+        entries:
+          name: "Lookup: entries at once"
+          description: "How many entries are read at once. Older ones follow with a click."
+      rollback:
+        max-time:
+          name: "Rollback: longest time"
+          description: "How far back a rollback or restore may go."
+        max-radius:
+          name: "Rollback: largest radius"
+          description: "How far a rollback or restore may reach, in blocks to each side."
+        max-entries:
+          name: "Rollback: most entries"
+          description: "How many entries of the block log one rollback or restore may be about."
+      after-ban:
+        offer:
+          name: "Offer a lookup after a ban"
+          description: "Whoever bans for griefing gets a line in the chat to look up what the player did."
+        words:
+          name: "Words for griefing"
+          description: "A ban is for griefing if its reason contains one of these."

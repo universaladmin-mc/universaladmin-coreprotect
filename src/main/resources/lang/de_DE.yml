@@ -1,0 +1,247 @@
+menu:
+  coreprotect:
+    coreprotect:
+      name: "<gold>Block-Protokoll"
+      description: "<gray>Wer was abgebaut, gesetzt, geöffnet oder genommen hat - und Rollbacks mit Vorschau."
+coreprotect:
+  everybody: "alle"
+  state:
+    ready: "<green>CoreProtect {0} ist bereit."
+    missing: "<red>CoreProtect ist nicht installiert oder nicht gestartet."
+    too-old: "<red>CoreProtect {0} ist zu alt - nötig ist Version 25.0 oder neuer."
+    api-off: "<red>CoreProtect lässt andere Plugins nicht heran. Setze <white>api-enabled: true</white> in seiner config.yml und führe <white>/co reload</white> aus."
+    purging: "<yellow>CoreProtect löscht gerade alte Einträge. Versuche es danach noch einmal."
+    converting: "<yellow>CoreProtect wandelt gerade seine Datenbank um. Versuche es danach noch einmal."
+  # {0} ist die Anzahl, {1} der Block, Gegenstand oder das Wesen
+  entry:
+    broken: "<red>{0}x {1} <gray>abgebaut"
+    placed: "<green>{0}x {1} <gray>gesetzt"
+    killed: "<dark_red>{0}x {1} <gray>getötet"
+    opened: "<yellow>{1} <gray>geöffnet"
+    taken: "<gold>{0}x {1} <gray>herausgenommen"
+    added: "<aqua>{0}x {1} <gray>hineingelegt"
+  kind:
+    all: "Alles"
+    broken: "Abgebaute Blöcke"
+    placed: "Gesetzte Blöcke"
+    killed: "Getötete Wesen"
+    opened: "Geöffnete Behälter"
+    taken: "Herausgenommene Gegenstände"
+    added: "Hineingelegte Gegenstände"
+  field:
+    who: "<gray>Von: <white>{0}"
+    by: "<gray>Von: <white>{0}"
+    time: "<gray>Wann: <white>vor {0} <dark_gray>({1})"
+    place: "<gray>Wo: <white>{0}, {1} / {2} / {3}"
+    area: "<gray>Bereich: <white>{0}, bis {3} Blöcke um {1} / {2}"
+    entries: "<gray>{0} Einträge innerhalb einer Minute, zusammengefasst"
+    undone: "<yellow>Zurückgesetzt"
+    undone-partly: "<yellow>{0} davon zurückgesetzt"
+  lookup:
+    refused: "<red>Das Block-Protokoll lässt sich gerade nicht abfragen"
+    timed-out: "<red>Das hat zu lange gedauert"
+    timed-out-hint: "<gray>Nach {0} abgebrochen. Mit kürzerer Zeit oder einem Ort geht es schneller."
+    busy: "<yellow>Deine letzte Abfrage läuft noch"
+    busy-hint: "<gray>Warte einen Moment und klicke dann auf Aktualisieren."
+    no-answer: "<red>CoreProtect hat nicht geantwortet. Vielleicht ist seine Datenbank beschäftigt - versuche es gleich noch einmal."
+  home:
+    title: "<gold><bold>Block-Protokoll"
+    row-status: "<aqua>Status"
+    row-look: "<blue>Nachsehen"
+    row-change: "<red>Zurücksetzen und wiederherstellen"
+    row-latest: "<light_purple>Letzte Rollbacks"
+    ready: "<green>CoreProtect {0} ist bereit"
+    not-ready: "<red>CoreProtect ist nicht bereit"
+    here: "<white>Was ist hier passiert?"
+    here-hint: "<gray>Alles um dich herum, egal von wem."
+    player: "<white>Was hat ein Spieler gemacht?"
+    player-hint: "<gray>Auch Spieler, die nicht online sind."
+    player-label: "Name des Spielers"
+    rollback: "<white>Zurücksetzen"
+    rollback-hint: "<gray>Macht rückgängig, was jemand abgebaut und gesetzt hat. Zuerst siehst du eine Vorschau."
+    restore: "<white>Wiederherstellen"
+    restore-hint: "<gray>Macht einen Rollback rückgängig. Zuerst siehst du eine Vorschau."
+    running:
+      rollback: "<yellow>Wird zurückgesetzt: {0}"
+      restore: "<yellow>Wird wiederhergestellt: {0}"
+    running-since: "<gray>Läuft seit {0}"
+    done:
+      rollback: "<white>Rollback #{0}: {1}"
+      restore: "<white>Wiederherstellung #{0}: {1}"
+    undone: "<gray>Rückgängig gemacht durch #{0}"
+    click-undo: "<yellow>Klick: rückgängig machen (erst Vorschau)"
+  changes:
+    title-of: "<gold>Was hat {0} gemacht?"
+    title-at: "<gold>Was ist bei {0} / {1} passiert?"
+    empty: "<white>Nichts gefunden"
+    empty-unknown: "<yellow>Dieser Server kennt keinen Spieler namens {0}. Ist der Name richtig geschrieben?"
+    empty-hint: "<gray>Versuche eine längere Zeit, einen anderen Ort oder alles statt einer Art."
+    page: "<gray>Seite {0}/{1}"
+    page-more: "<gray>Seite {0}/{1}, es gibt noch mehr"
+    read: "<gray>Gelesene Einträge: {0}"
+    older: "<gray>Ältere Einträge »"
+    older-hint: "<gray>Liest die nächsten aus dem Protokoll."
+    click-teleport: "<yellow>Klick: hinteleportieren"
+    click-around: "<yellow>Rechtsklick: Was ist drumherum passiert?"
+    click-player: "<yellow>Rechtsklick: Was hat {0} noch gemacht?"
+    filter-kind: "<white>Was"
+    filter-time: "<white>Zeit"
+    filter-place: "<white>Ort"
+    filter-selected: "<green>» "
+    filter-other: "<gray>   "
+    filter-hint: "<dark_gray>Klick: weiter, Rechtsklick: zurück"
+    time-last: "die letzten {0}"
+    time-all: "alles"
+    place-everywhere: "überall"
+    place-hint-here: "<yellow>Klick: um mich herum"
+    place-hint-everywhere: "<yellow>Klick: überall"
+    place-hint-other: "<yellow>Rechtsklick: anderer Ort"
+  place-form:
+    title: "An einem Ort nachsehen"
+    intro: "Alle Höhen zählen dazu."
+    world: "Welt"
+    x: "X"
+    z: "Z"
+    submit: "<green>Nachsehen"
+  form:
+    rollback:
+      title: "Zurücksetzen"
+      intro: "Macht rückgängig, was abgebaut und gesetzt wurde. Bevor du eine Vorschau gesehen hast, passiert nichts."
+    restore:
+      title: "Wiederherstellen"
+      intro: "Macht einen Rollback rückgängig. Bevor du eine Vorschau gesehen hast, passiert nichts."
+    limits: "<gray>Höchstens {0} zurück und {1} Blöcke zu jeder Seite."
+    player: "Spieler"
+    player-or-everybody: "Spieler (leer: alle; #tnt, #fire: was diese angerichtet haben)"
+    time: "Wie weit zurück (zum Beispiel 30m, 2h, 1d12h)"
+    radius: "Blöcke zu jeder Seite"
+    middle: "Mitte"
+    at-place: "Der angesehene Ort: {0}, {1} / {2}"
+    at-me: "Wo ich bin"
+    submit: "<green>Vorschau"
+  preview:
+    title:
+      rollback: "<red>Vorschau: Zurücksetzen"
+      restore: "<gold>Vorschau: Wiederherstellen"
+    loading: "<yellow>Es wird ausgerechnet, was sich ändern würde..."
+    row-facts: "<aqua>Was sich ändern würde"
+    row-appearing: "<green>Diese Blöcke kommen zurück"
+    row-disappearing: "<red>Diese Blöcke verschwinden"
+    what: "<white>Änderungen von: {0}"
+    since: "<gray>Seit: <white>vor {0} <dark_gray>({1})"
+    all-heights: "<gray>In jeder Höhe"
+    blocks: "<white>Blöcke, die sich ändern: {0}"
+    appearing: "<green>Kommen zurück: {0}"
+    disappearing: "<red>Verschwinden: {0}"
+    entries: "<gray>Einträge im Block-Protokoll: <white>{0}"
+    heights: "<gray>Zwischen Höhe {0} und {1}"
+    people: "<gray>Verschiedene Namen: {0}"
+    already:
+      rollback: "<gray>Schon zurückgesetzt, bleiben so: {0}"
+      restore: "<gray>Nicht zurückgesetzt, bleiben so: {0}"
+    chunks: "<white>Chunks: {0}"
+    all-loaded: "<gray>Alle sind geladen."
+    unloaded: "<yellow>Nicht geladen: {0}, mit {1} der Blöcke. Sie werden dafür geladen."
+    kind: "<white>{0}x {1}"
+    kinds-more: "<gray>{0} weitere, von {1} anderen Arten"
+    warning: "<gold>Bitte beachten"
+    warn-everybody: "<gold>Hier geht es um alle, nicht um einen Spieler."
+    warn-others: "<gold>Andere haben {0} dieser Blöcke seitdem verändert. Ihre Arbeit wird überschrieben."
+    warn-earlier: "<gold>Einträge aus einem früheren Rollback: {0}. Sie werden mit wiederhergestellt."
+    confirm:
+      rollback: "<red>Zurücksetzen: {0} Block/Blöcke"
+      restore: "<gold>Wiederherstellen: {0} Block/Blöcke"
+    confirm-hint: "<gray>Du wirst noch einmal gefragt."
+    confirm-who: "<gray>Änderungen von: <white>{0}"
+    no-containers: "<gray>Was in Behältern war, kommt nicht zurück."
+    way-back: "<gray>Danach kannst du es im Block-Protokoll rückgängig machen."
+    change: "<white>Ändern"
+    change-hint: "<gray>Anderer Spieler, andere Zeit oder Größe."
+    containers: "<white>Und der Inhalt von Behältern?"
+    containers-hint: "<gray>Hier geht es nur um Blöcke. Für Gegenstände hat CoreProtect einen eigenen Befehl."
+    containers-click: "<yellow>Klick: Befehl in den Chat holen"
+    containers-command: "<gray>Gehe zuerst zu <white>{0}, {1} / {2}</white>, dann <click:suggest_command:''{3}''><hover:show_text:''<gray>Klicken, um ihn in den Chat zu holen''><yellow><u>{3}</u></yellow></hover></click><gray>. Was der Spieler noch bei sich hat, wird ihm nicht abgenommen."
+  rollback:
+    button: "<red>Zurücksetzen"
+    button-hint: "<gray>Macht rückgängig, was ein Spieler hier getan hat. Zuerst siehst du eine Vorschau."
+    button-hint-of: "<gray>Macht rückgängig, was {0} getan hat. Zuerst siehst du eine Vorschau."
+    needs-player: "<red>Nenne einen Spieler. Für alle zusammen fehlt dir die Berechtigung."
+    radius-too-big: "<red>Erlaubt sind höchstens {0} Blöcke zu jeder Seite."
+    time-too-long: "<red>Erlaubt sind höchstens {0} zurück."
+    preview-old: "<red>Diese Vorschau ist älter als 10 Minuten. Klicke auf Aktualisieren."
+    too-many: "<red>Das sind mehr als {0} Einträge. Wähle einen kleineren Bereich oder eine kürzere Zeit."
+    nothing: "<yellow>Es gibt nichts zu ändern."
+    not-started: "<red>CoreProtect hat nicht angefangen - vielleicht läuft ein anderer Rollback. Es wurde nichts geändert."
+    aborted: "<red>CoreProtect hat mittendrin aufgehört. Sieh dir den Ort an: Einige Blöcke können geändert sein."
+    running:
+      rollback: "<yellow>Ein Rollback von {0} läuft noch. Warte, bis er fertig ist."
+      restore: "<yellow>Eine Wiederherstellung von {0} läuft noch. Warte, bis sie fertig ist."
+  result:
+    rollback: "<green>Zurückgesetzt, was <white>{1}</white> gemacht hat <gray>(Einträge: {0}). <click:run_command:''/admin blocks undo {2}''><hover:show_text:''<gray>Zeigt zuerst eine Vorschau''><yellow>[<u>Rückgängig machen</u>]</yellow></hover></click>"
+    rollback-everybody: "<green>Zurückgesetzt, was alle gemacht haben <gray>(Einträge: {0}). <click:run_command:''/admin blocks undo {2}''><hover:show_text:''<gray>Zeigt zuerst eine Vorschau''><yellow>[<u>Rückgängig machen</u>]</yellow></hover></click>"
+    restore: "<green>Wiederhergestellt, was <white>{1}</white> gemacht hat <gray>(Einträge: {0}). <click:run_command:''/admin blocks undo {2}''><hover:show_text:''<gray>Zeigt zuerst eine Vorschau''><yellow>[<u>Rückgängig machen</u>]</yellow></hover></click>"
+    restore-everybody: "<green>Wiederhergestellt, was alle gemacht haben <gray>(Einträge: {0}). <click:run_command:''/admin blocks undo {2}''><hover:show_text:''<gray>Zeigt zuerst eine Vorschau''><yellow>[<u>Rückgängig machen</u>]</yellow></hover></click>"
+  teleport:
+    done: "<green>Zu <white>{0}</white> teleportiert."
+    no-room: "<red>Bei <white>{0}</white> kann man nirgends sicher stehen. Solange du fliegen kannst, kommst du trotzdem hin."
+    refused: "<red>Ein anderes Plugin hat den Teleport verhindert."
+  profile:
+    name: "<gold>Was hat er oder sie gemacht?"
+    hint: "<gray>Blöcke, Wesen und Behälter, das Neueste zuerst."
+  report:
+    name: "<gold>Was ist dort passiert?"
+    hint: "<gray>Wer am Ort der Meldung was gemacht hat."
+    choose: "<gold>Welche Meldung?"
+    reason: "<gray>Grund: <white>{0}"
+    no-place: "<yellow>Zu dieser Meldung gibt es keinen Ort."
+    other-server: "<yellow>Diese Meldung kommt von <white>{0}</white>. Sieh dort nach."
+  after-ban:
+    look: "<gray>Wegen Griefing gebannt: <click:run_command:''/admin blocks {0}''><hover:show_text:''<gray>Öffnet das Block-Protokoll''><yellow>[<u>Was hat {0} gemacht?</u>]</yellow></hover></click>"
+    rollback: "<click:run_command:''/admin blocks rollback {0}''><hover:show_text:''<gray>Fragt nach Zeit und Größe und zeigt dann eine Vorschau''><red>[<u>Zurücksetzen</u>]</red></hover></click>"
+  command:
+    usage: "[here [Radius] [Zeit] | <Spieler> [Zeit] | rollback [Spieler] | restore [Spieler] | undo [Nummer]]"
+    description: "Zeigt, wer was abgebaut, gesetzt oder genommen hat, und setzt es zurück."
+    radius: "<red>Der Radius muss zwischen 1 und {0} liegen."
+    nothing-to-undo: "<yellow>Diesen Rollback gibt es nicht, oder er wurde schon rückgängig gemacht."
+audit:
+  entry:
+    coreprotect:
+      rollback:
+        title: "Blöcke zurückgesetzt"
+        text: "{0} hat {2} Blockänderung(en) von {1} zurückgesetzt: im Umkreis von {3} um {4}, die letzten {5}"
+      restore:
+        title: "Blöcke wiederhergestellt"
+        text: "{0} hat {2} Blockänderung(en) von {1} wiederhergestellt: im Umkreis von {3} um {4}, die letzten {5}"
+      teleport:
+        title: "Zum Block-Protokoll teleportiert"
+        text: "{0} hat sich zu einem Eintrag von {1} bei {2} teleportiert"
+settings:
+  entry:
+    coreprotect:
+      lookup:
+        radius:
+          name: "Nachsehen: Radius"
+          description: "Wie weit eine Abfrage um einen Ort herum zuerst reicht, in Blöcken zu jeder Seite."
+        time-limit:
+          name: "Nachsehen: Zeitgrenze"
+          description: "Eine Abfrage, die länger dauert, wird abgebrochen."
+        entries:
+          name: "Nachsehen: Einträge auf einmal"
+          description: "Wie viele Einträge auf einmal gelesen werden. Ältere folgen mit einem Klick."
+      rollback:
+        max-time:
+          name: "Zurücksetzen: längste Zeit"
+          description: "Wie weit ein Rollback oder eine Wiederherstellung zurückreichen darf."
+        max-radius:
+          name: "Zurücksetzen: größter Radius"
+          description: "Wie weit ein Rollback oder eine Wiederherstellung reichen darf, in Blöcken zu jeder Seite."
+        max-entries:
+          name: "Zurücksetzen: meiste Einträge"
+          description: "Um wie viele Einträge des Block-Protokolls es bei einem Rollback oder einer Wiederherstellung gehen darf."
+      after-ban:
+        offer:
+          name: "Nach einem Bann Nachsehen anbieten"
+          description: "Wer wegen Griefing bannt, bekommt eine Zeile im Chat, um nachzusehen, was der Spieler gemacht hat."
+        words:
+          name: "Wörter für Griefing"
+          description: "Ein Bann ist wegen Griefing, wenn sein Grund eines davon enthält."
