@@ -7,8 +7,9 @@ import dev.universaladmin.coreprotect.log.ChangeKind;
 import dev.universaladmin.coreprotect.log.ChangeSource;
 import dev.universaladmin.coreprotect.log.LogState;
 import dev.universaladmin.coreprotect.log.Query;
+import dev.universaladmin.coreprotect.rollback.Content;
 import dev.universaladmin.coreprotect.rollback.Operation;
-import dev.universaladmin.coreprotect.rollback.Preview;
+import dev.universaladmin.coreprotect.rollback.Place;
 import dev.universaladmin.coreprotect.rollback.Selection;
 import dev.universaladmin.coreprotect.rollback.Site;
 import java.util.ArrayList;
@@ -33,8 +34,17 @@ public final class MemoryLog implements BlockLog {
     public volatile int questions;
     /** How many of the next questions get no answer, as if the database was busy. */
     public volatile int silent;
-    /** The containers with something in them. */
-    public volatile Map<Preview.Block, String> filled = Map.of();
+    /** What has something in it. */
+    public volatile Map<Place, String> filled = Map.of();
+
+    /** Some that can have something in them, as the real world has it. */
+    public static final Map<String, Content.Keeping> HOLDERS = Map.of("chest", Content.Keeping.STAYS, "barrel", Content.Keeping.STAYS,
+            "armor_stand", Content.Keeping.STAYS, "item_frame", Content.Keeping.GOES, "lectern", Content.Keeping.IF_SAME_STATE);
+
+    public static Map<Place, Content> contents(Map<Place, String> filled) {
+        return filled.entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey,
+                entry -> new Content(entry.getValue(), HOLDERS.get(entry.getValue()), "", entry.getKey())));
+    }
 
     public static Change change(long time, String who, ChangeKind kind, String what, int x, int y, int z) {
         return new Change(time, who, kind, what, 1, WORLD, x, y, z, false);
@@ -50,8 +60,8 @@ public final class MemoryLog implements BlockLog {
     }
 
     /** The world to it: everything is loaded. */
-    public Site look(String world, Set<Preview.Block> blocks, Set<String> kinds) {
-        return new Site(blocks.stream().map(Preview.Block::chunk).collect(Collectors.toSet()), filled, Set.of("chest"));
+    public Site look(String world, Set<Place> places, Set<String> kinds) {
+        return new Site(places.stream().map(Place::chunk).collect(Collectors.toSet()), contents(filled), Map.of(), HOLDERS);
     }
 
     @Override
@@ -113,7 +123,7 @@ public final class MemoryLog implements BlockLog {
                 int changed = (int) entries.stream().filter(selected).count();
                 entries.replaceAll(entry -> selected.test(entry)
                         ? new Change(entry.time(), entry.who(), entry.kind(), entry.what(), entry.amount(), entry.world(),
-                                entry.x(), entry.y(), entry.z(), operation == Operation.ROLLBACK)
+                                entry.x(), entry.y(), entry.z(), operation == Operation.ROLLBACK, entry.state())
                         : entry);
                 return Applied.done(changed);
             }

@@ -43,6 +43,11 @@ public record Selection(List<String> names, long since, Area area, PlayerRef pla
         return new Selection(now, since, area, new PlayerRef(player.id(), name));
     }
 
+    /** The same, one block further to each side. */
+    Selection wider() {
+        return new Selection(names, since, area.withRadius(area.radius() + 1), player);
+    }
+
     public boolean everybody() {
         return names.isEmpty();
     }

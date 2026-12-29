@@ -59,8 +59,8 @@ public final class RollbackService implements AutoCloseable {
     @FunctionalInterface
     public interface Sight {
 
-        /** @param kinds the kinds of blocks the log names, to say which of them can hold items */
-        Site look(String world, Set<Preview.Block> blocks, Set<String> kinds);
+        /** @param kinds what the log names, to say which of it can have something in it */
+        Site look(String world, Set<Place> places, Set<String> kinds);
     }
 
     private final BlockLog log;
@@ -116,9 +116,10 @@ public final class RollbackService implements AutoCloseable {
     public Preview preview(Operation operation, Selection selection, int wayBack) throws BlockLogException {
         int max = limits().maxEntries();
         List<Change> rows = log.blocksIn(selection, max + 1);
-        List<Change> others = rows.isEmpty() || selection.everybody() ? List.of() : log.blocksByOthers(selection, max + 1);
+        // The other half of a bed at the edge is outside.
+        List<Change> others = rows.isEmpty() || selection.everybody() ? List.of() : log.blocksByOthers(selection.wider(), max + 1);
         Set<String> kinds = Stream.concat(rows.stream(), others.stream()).map(Change::what).collect(Collectors.toSet());
-        Site site = sight.look(selection.area().world(), Preview.blocksOf(rows), kinds);
+        Site site = sight.look(selection.area().world(), Losses.places(operation, rows), kinds);
         return Preview.of(operation, selection, rows, others, max, history.find(wayBack).orElse(null), site, now());
     }
 

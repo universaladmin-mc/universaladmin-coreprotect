@@ -152,7 +152,7 @@ final class CoreProtectLog implements BlockLog {
             ParseResult parsed = api.parseResult(row);
             Change change = new Change(parsed.getTimestamp() / 1000, parsed.getPlayer(),
                     parsed.getActionId() == BlockAction.BREAK.id() ? ChangeKind.BROKEN : ChangeKind.PLACED,
-                    name(parsed.getType()), 1, parsed.worldName(), parsed.getX(), parsed.getY(), parsed.getZ(), parsed.isRolledBack());
+                    name(parsed.getType()), 1, parsed.worldName(), parsed.getX(), parsed.getY(), parsed.getZ(), parsed.isRolledBack(), state(parsed));
             if (selection.covers(change)) {
                 changes.add(change);
             }
@@ -195,7 +195,19 @@ final class CoreProtectLog implements BlockLog {
         return last != null && !last.isEmpty();
     }
 
-    private static String name(Enum<?> type) {
+    private static String state(ParseResult row) {
+        Material type = row.getType();
+        if (type == null || !Holders.stateMatters(type)) {
+            return "";
+        }
+        try {
+            return row.getBlockData().getAsString();
+        } catch (IllegalArgumentException e) { // written by a version of the game that had other states
+            return type.createBlockData().getAsString();
+        }
+    }
+
+    static String name(Enum<?> type) {
         return type == null ? "" : type.name().toLowerCase(Locale.ROOT);
     }
 }

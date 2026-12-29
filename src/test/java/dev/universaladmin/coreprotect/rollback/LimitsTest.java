@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 
 class LimitsTest {
 
-    private static final Site SITE = new Site(Set.of(), Map.of(), Set.of());
+    private static final Site SITE = new Site(Set.of(), Map.of(), Map.of(), Map.of());
     private static final long NOW = 1_000_000;
     private static final Limits LIMITS = new Limits(Duration.ofHours(24), 50, 10);
 

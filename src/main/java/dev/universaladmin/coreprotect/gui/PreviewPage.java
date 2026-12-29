@@ -167,14 +167,14 @@ final class PreviewPage extends AbstractGuiPage {
     private List<Component> losses(Preview preview) {
         List<Component> lines = new ArrayList<>();
         if (preview.costsOthers()) {
-            lines.add(text(preview.maybeMoreOthers() ? "coreprotect.preview.warn-others-more" : "coreprotect.preview.warn-others",
+            lines.add(text(preview.losses().maybeMore() ? "coreprotect.preview.warn-others-more" : "coreprotect.preview.warn-others",
                     Texts.number(preview.changedByOthers())));
         }
-        if (preview.emptied() > 0) {
-            lines.add(text("coreprotect.preview.warn-contents", Texts.number(preview.emptied())));
+        if (preview.contentsLost() > 0) {
+            lines.add(text("coreprotect.preview.warn-contents", Texts.number(preview.contentsLost())));
         }
-        if (preview.maybeEmptied() > 0) {
-            lines.add(text("coreprotect.preview.warn-contents-unloaded", Texts.number(preview.maybeEmptied())));
+        if (preview.contentsMaybeLost() > 0) {
+            lines.add(text("coreprotect.preview.warn-contents-unloaded", Texts.number(preview.contentsMaybeLost())));
         }
         return lines;
     }
@@ -238,24 +238,24 @@ final class PreviewPage extends AbstractGuiPage {
     }
 
     /**
-     * What others built, or what is in containers, is at stake: a question of
+     * What others built, or what is in something, is at stake: a question of
      * its own, which a second click on the first one does not answer.
      */
     private void confirmLosses(Player viewer, Preview preview) {
-        String containers = Texts.number(preview.emptied() + preview.maybeEmptied());
+        String contents = Texts.number(preview.contentsLost() + preview.contentsMaybeLost());
         String others = Texts.number(preview.changedByOthers());
         GuiForm.Builder form = GuiForm.builder(text(preview.costsOthers() ? "coreprotect.preview.others.title" : "coreprotect.preview.contents.title"));
         losses(preview).forEach(form::message);
         Component yes;
-        if (!preview.emptiesContainers()) {
+        if (!preview.costsContents()) {
             form.message(text("coreprotect.preview.others.no-way-back"));
-            yes = text(preview.maybeMoreOthers() ? "coreprotect.preview.others.confirm-more" : "coreprotect.preview.others.confirm", others);
+            yes = text(preview.losses().maybeMore() ? "coreprotect.preview.others.confirm-more" : "coreprotect.preview.others.confirm", others);
         } else if (!preview.costsOthers()) {
             form.message(text("coreprotect.preview.contents.no-way-back"));
-            yes = text("coreprotect.preview.contents.confirm", containers);
+            yes = text("coreprotect.preview.contents.confirm", contents);
         } else {
             form.message(text("coreprotect.preview.contents.no-way-back-both"));
-            yes = text("coreprotect.preview.contents.confirm-both", others + (preview.maybeMoreOthers() ? "+" : ""), containers);
+            yes = text("coreprotect.preview.contents.confirm-both", others + (preview.losses().maybeMore() ? "+" : ""), contents);
         }
         form.open(viewer, yes, text("gui.cancel"), answers -> run(viewer, preview, true), () -> open(viewer));
     }

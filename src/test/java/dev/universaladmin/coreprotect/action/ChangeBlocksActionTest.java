@@ -18,6 +18,7 @@ import dev.universaladmin.coreprotect.log.BlockLog;
 import dev.universaladmin.coreprotect.log.ChangeKind;
 import dev.universaladmin.coreprotect.rollback.Limits;
 import dev.universaladmin.coreprotect.rollback.Operation;
+import dev.universaladmin.coreprotect.rollback.Place;
 import dev.universaladmin.coreprotect.rollback.Preview;
 import dev.universaladmin.coreprotect.rollback.RollbackHistory;
 import dev.universaladmin.coreprotect.rollback.RollbackRecord;
@@ -113,7 +114,7 @@ class ChangeBlocksActionTest {
         Set<PermissionNode> normal = Set.of(CoreProtectPermissions.ROLLBACK);
         log.with(change(1600, "Griefer", ChangeKind.PLACED, "chest", 3, 64, 0));
         assertEquals("allowed", validate(normal, GRIEFER, preview(Operation.ROLLBACK, "Griefer"), false));
-        log.filled = Map.of(new Preview.Block(3, 64, 0), "chest");
+        log.filled = Map.of(new Place(3, 64, 0, Place.Layer.BLOCK), "chest");
         Preview preview = preview(Operation.ROLLBACK, "Griefer");
         assertEquals("coreprotect.rollback.contents", validate(normal, GRIEFER, preview, false));
         assertEquals("allowed", validate(normal, GRIEFER, preview, true));

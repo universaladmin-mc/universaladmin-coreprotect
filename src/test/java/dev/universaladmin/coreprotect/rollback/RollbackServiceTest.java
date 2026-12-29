@@ -194,14 +194,24 @@ class RollbackServiceTest {
         success(run(Operation.ROLLBACK, 0));
     }
 
+    /** The log has the foot of a bed; its head can be one block outside of the area. */
+    @Test
+    void theOtherHalfAtTheEdgeIsLookedAtToo() throws Exception {
+        int edge = SELECTION.area().radius();
+        log.with(new Change(1500, "Griefer", ChangeKind.BROKEN, "red_bed", 1, MemoryLog.WORLD, edge, 64, 0, false,
+                        "minecraft:red_bed[facing=east,occupied=false,part=foot]"),
+                change(1600, "Owner", ChangeKind.PLACED, "chest", edge + 1, 64, 0));
+        assertEquals(1, service().preview(Operation.ROLLBACK, SELECTION, 0).changedByOthers());
+    }
+
     @Test
     void whatIsPutIntoAContainerSinceThePreviewIsNotLostUnasked() throws Exception {
         log.with(change(1600, "Griefer", ChangeKind.PLACED, "chest", 5, 64, 0));
         Preview preview = service().preview(Operation.ROLLBACK, SELECTION, 0);
         assertFalse(preview.losesSomething());
-        log.filled = Map.of(new Preview.Block(5, 64, 0), "chest");
+        log.filled = Map.of(new Place(5, 64, 0, Place.Layer.BLOCK), "chest");
         assertEquals("coreprotect.rollback.changed", failure(service().run(preview, 0, "Nick").get(5, TimeUnit.SECONDS)));
-        assertEquals(1, service().preview(Operation.ROLLBACK, SELECTION, 0).emptied());
+        assertEquals(1, service().preview(Operation.ROLLBACK, SELECTION, 0).contentsLost());
         assertFalse(log.entries().stream().anyMatch(Change::rolledBack));
     }
 
@@ -335,14 +345,15 @@ class RollbackServiceTest {
         Preview preview = service().preview(Operation.ROLLBACK, SELECTION, 0);
         CountDownLatch looking = new CountDownLatch(1);
         CountDownLatch go = new CountDownLatch(1);
-        RollbackService stopping = new RollbackService(log, () -> new Limits(Duration.ofDays(7), 50, 5), service().history(), (world, blocks, kinds) -> {
+        RollbackService stopping = new RollbackService(log, () -> new Limits(Duration.ofDays(7), 50, 5), service().history(),
+                (world, places, kinds) -> {
             looking.countDown();
             try {
                 assertTrue(go.await(10, TimeUnit.SECONDS));
             } catch (InterruptedException e) {
                 throw new IllegalStateException(e);
             }
-            return log.look(world, blocks, kinds);
+            return log.look(world, places, kinds);
         }, () -> 2000L, () -> stops, Logger.getAnonymousLogger());
         CompletableFuture<ActionResult<RollbackRecord>> result = stopping.run(preview, 0, "Nick");
         assertTrue(looking.await(5, TimeUnit.SECONDS));

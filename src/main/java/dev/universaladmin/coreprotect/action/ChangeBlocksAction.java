@@ -85,7 +85,7 @@ public final class ChangeBlocksAction implements Action<ChangeBlocksAction.Input
             return Optional.of(preview.costsOthers()
                     ? ValidationError.of(FailureReason.VALIDATION, MessageKey.of("coreprotect.rollback.others"), preview.changedByOthers())
                     : ValidationError.of(FailureReason.VALIDATION, MessageKey.of("coreprotect.rollback.contents"),
-                            preview.emptied() + preview.maybeEmptied()));
+                            preview.contentsLost() + preview.contentsMaybeLost()));
         }
         return rollbacks.limits().check(input.preview(), input.wayBack() != 0, rollbacks.now()).or(rollbacks::busy);
     }
@@ -142,9 +142,9 @@ public final class ChangeBlocksAction implements Action<ChangeBlocksAction.Input
         if (preview.costsOthers()) {
             numbers.put("blocks-of-others", preview.changedByOthers());
         }
-        if (preview.emptiesContainers()) {
-            numbers.put("containers-emptied", preview.emptied());
-            numbers.put("containers-not-looked-into", preview.maybeEmptied());
+        if (preview.costsContents()) {
+            numbers.put("contents-lost", preview.contentsLost());
+            numbers.put("contents-maybe-lost", preview.contentsMaybeLost());
         }
         if (input.wayBack() != 0) {
             numbers.put("way-back-of", input.wayBack());

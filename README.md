@@ -75,11 +75,12 @@ is busy, the menu says that it did not answer - never that nothing happened.
    nobody can start one, and a preview is good for ten minutes. If more has
    happened there by then, nothing is changed and you get the new numbers.
 3. **A second question** follows if something would be lost for good: what other
-   players have built or changed on these blocks since, and what is in
-   containers that vanish or are emptied, whoever put it there. It says how many
-   blocks and how many containers. In chunks that are not loaded nobody looks
-   into the containers; those are counted separately, as they may hold something.
-   None of this comes back when you take the rollback back.
+   players have built or changed on these blocks since, and contents, whoever put
+   them there. Contents are what is in a container, a frame, a lectern, a hive or
+   a cauldron, on an armor stand or on a sign. It says how many blocks and how
+   many places. In chunks that are not loaded nobody looks; places there are
+   counted separately, as there may be contents. None of this comes back when you
+   take the rollback back.
 4. **The way back** is a restore of exactly the same selection, also if the
    player has another name by then. **Block log** in `/admin` keeps the last 27,
    also after a restart, and also one that stopped in the middle because of
@@ -146,12 +147,23 @@ can be changed in UniversalAdmin's own `lang/en_US.yml` and `de_DE.yml`.
 ## Good to know
 
 - **Blocks only:** CoreProtect's API does not offer the contents of containers
-  for a rollback. A rolled back chest comes back empty; the preview has a button
-  that puts CoreProtect's own command for the items into your chat.
-- **What is emptied:** CoreProtect does the entries one by one and empties a
-  container as soon as one of them takes it away - also a chest that is there
-  again at the end, and also the other half of a double chest. A chest that only
-  came back and is set once more keeps what is in it.
+  for a rollback. Chests, frames and armor stands come back empty; the preview
+  has a button that puts CoreProtect's own command for the items into your chat.
+- **When contents are lost:** as soon as what they are in vanishes. CoreProtect
+  does the entries one by one, so this also goes for a chest that is there again
+  at the end, and for the other half of a double chest. What is back already and
+  is only set once more keeps its contents if it is a container, an armor stand,
+  a campfire or a sign. Frames are replaced by empty ones, and lecterns,
+  jukeboxes, chiseled bookshelves, cauldrons, composters, respawn anchors and
+  hives with honey go back to what the log says. The preview counts all of this,
+  and rather too much than too little: the text of a sign may come back.
+- **What goes along:** a door, a bed or a tall plant comes back with its other
+  half, over whatever is there now. And CoreProtect does not know which side a
+  frame hung on: all frames and paintings in the same spot go along. Both are
+  counted, too.
+- **What is not counted:** settings such as the delay of a repeater, the name
+  and pose of an armor stand, and what only hangs on a block that vanishes: a
+  frame falls off as an item, a sign stays in the air.
 - **The last second:** CoreProtect writes its log with a short delay. A block
   that somebody places in the second before your last yes may be missing in the
   numbers, and is overwritten all the same.
