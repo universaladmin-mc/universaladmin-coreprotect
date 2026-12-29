@@ -14,7 +14,7 @@ class PeopleTest {
 
     @Test
     void somebodyUnderANickIsLookedUpWithBothNames() {
-        assertEquals(List.of("Nick", "Hidden"), People.names(NICKED, "Hidden", true));
+        assertEquals(List.of("Hidden", "Nick"), People.names(NICKED, "Hidden", true));
     }
 
     @Test

@@ -23,6 +23,7 @@ import dev.universaladmin.gui.GuiPageId;
 import dev.universaladmin.gui.GuiRenderContext;
 import dev.universaladmin.gui.GuiRows;
 import dev.universaladmin.gui.GuiView;
+import dev.universaladmin.status.Nicks;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -225,7 +226,8 @@ final class PreviewPage extends AbstractGuiPage {
         viewer.closeInventory();
         StringBuilder command = new StringBuilder("/co ").append(operation.key());
         if (!selection.everybody()) {
-            command.append(" u:").append(String.join(",", selection.names()));
+            // Who took back whose rollback may know more names than who reads this.
+            command.append(" u:").append(viewer.hasPermission(Nicks.SEE_REAL_NAME.value()) ? String.join(",", selection.names()) : selection.who());
         }
         command.append(" t:").append(Math.max(1, selection.reach(desk.rollbacks().now()).toSeconds())).append('s')
                 .append(" r:").append(selection.area().radius()).append(" a:container");

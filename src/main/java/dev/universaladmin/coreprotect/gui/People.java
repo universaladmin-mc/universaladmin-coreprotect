@@ -20,8 +20,9 @@ public final class People {
     }
 
     /**
-     * Every name {@code target} is known by: somebody under a nick is in the
-     * log with it. Whoever may not see through nicks only gets the nick.
+     * Every name {@code target} is known by, the one everybody sees first:
+     * somebody under a nick is in the log with it. Whoever may not see through
+     * nicks only gets the nick.
      */
     static List<String> names(UniversalAdmin platform, Player viewer, PlayerRef target) {
         return names(platform.services().get(Nicks.class).flatMap(nicks -> nicks.nick(target.id())), target.name(),
@@ -33,10 +34,10 @@ public final class People {
             return List.of(name);
         }
         Set<String> names = new LinkedHashSet<>();
+        names.add(nick.get().name());
         if (seesRealName) {
             names.add(nick.get().realName());
         }
-        names.add(nick.get().name());
         return List.copyOf(names);
     }
 

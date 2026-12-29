@@ -14,11 +14,13 @@ import dev.universaladmin.gui.GuiButton;
 import dev.universaladmin.gui.GuiClickContext;
 import dev.universaladmin.gui.GuiGlass;
 import dev.universaladmin.gui.GuiItem;
+import dev.universaladmin.gui.GuiLayout;
 import dev.universaladmin.gui.GuiPage;
 import dev.universaladmin.gui.GuiPageId;
 import dev.universaladmin.gui.GuiRenderContext;
 import dev.universaladmin.gui.GuiRows;
 import dev.universaladmin.gui.GuiTextInput;
+import dev.universaladmin.gui.SelectionDialog;
 import dev.universaladmin.localization.LocaleScope;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -36,6 +38,9 @@ public final class HomePage extends AbstractGuiPage {
 
     /** What a lookup shows at first. */
     public static final Duration FIRST_SPAN = Duration.ofDays(1);
+
+    /** How many earlier rollbacks fit into their row. */
+    private static final int LATEST = GuiLayout.COLUMNS - 1;
 
     private final Desk desk;
 
@@ -67,8 +72,15 @@ public final class HomePage extends AbstractGuiPage {
         GuiRows.place(context.view(), viewer, 2, 0, GuiGlass.RED, text("coreprotect.home.row-change"), List.of(
                 button(state, Material.TNT, "coreprotect.home.rollback", CoreProtectPermissions.ROLLBACK, click -> form(click, Operation.ROLLBACK)),
                 button(state, Material.GOLDEN_APPLE, "coreprotect.home.restore", CoreProtectPermissions.ROLLBACK, click -> form(click, Operation.RESTORE))));
+        List<RollbackRecord> done = desk.rollbacks().history().all();
         List<GuiButton> latest = new ArrayList<>();
-        desk.rollbacks().history().all().forEach(entry -> latest.add(entry(state, entry)));
+        done.stream().limit(done.size() > LATEST ? LATEST - 1 : LATEST).forEach(entry -> latest.add(
+                new GuiButton(item(state, entry), CoreProtectPermissions.ROLLBACK, click -> undo(click, entry))));
+        if (done.size() > LATEST) {
+            latest.add(new GuiButton(GuiItem.of(Material.BOOK, text("coreprotect.home.all", Texts.number(done.size()))),
+                    CoreProtectPermissions.ROLLBACK, click -> SelectionDialog.open(click.viewer(), framework, messages, desk.platform().scheduler(),
+                            text("coreprotect.home.row-latest"), done, entry -> item(desk.log().state(), entry), this::undo)));
+        }
         GuiRows.place(context.view(), viewer, 3, 0, GuiGlass.PURPLE, text("coreprotect.home.row-latest"), latest);
     }
 
@@ -108,7 +120,7 @@ public final class HomePage extends AbstractGuiPage {
         new RollbackForm(desk, operation, click::open, () -> open(click.viewer())).open(click.viewer(), "", Duration.ZERO, null);
     }
 
-    private GuiButton entry(LogState state, RollbackRecord entry) {
+    private GuiItem item(LogState state, RollbackRecord entry) {
         List<Component> lore = new ArrayList<>();
         lore.add(text("coreprotect.field.by", entry.by()));
         lore.add(desk.texts().time(entry.at(), desk.rollbacks().now()));
@@ -119,14 +131,16 @@ public final class HomePage extends AbstractGuiPage {
         Component name = text(key, Texts.number(entry.id()), desk.texts().who(entry.selection()));
         if (entry.undone()) {
             lore.add(text("coreprotect.home.undone", Texts.number(entry.undoneBy())));
-            return new GuiButton(GuiItem.of(Material.GUNPOWDER, name, lore), CoreProtectPermissions.ROLLBACK, ignored -> { });
+            return GuiItem.of(Material.GUNPOWDER, name, lore);
         }
-        if (state != LogState.READY) {
-            lore.add(desk.texts().state(state, desk.log().version()));
-            return new GuiButton(GuiItem.of(icon, name, lore), CoreProtectPermissions.ROLLBACK, ignored -> { });
+        lore.add(state == LogState.READY ? text("coreprotect.home.click-undo") : desk.texts().state(state, desk.log().version()));
+        return GuiItem.of(icon, name, lore);
+    }
+
+    private void undo(GuiClickContext click, RollbackRecord entry) {
+        if (desk.log().state() == LogState.READY && undoable(desk, entry.id()).isPresent()) {
+            undo(desk, click.viewer(), entry, click::open);
         }
-        lore.add(text("coreprotect.home.click-undo"));
-        return new GuiButton(GuiItem.of(icon, name, lore), CoreProtectPermissions.ROLLBACK, click -> undo(desk, click.viewer(), entry, click::open));
     }
 
     /** The preview of the way back: exactly the same selection, the other way round. */
@@ -139,7 +153,8 @@ public final class HomePage extends AbstractGuiPage {
             return;
         }
         String locale = LocaleScope.current();
-        People.find(desk.platform(), selection.who()).whenComplete((found, error) -> desk.platform().scheduler().runOnMainThread(() ->
+        // The last name is the player's own, if the first is a nick.
+        People.find(desk.platform(), selection.names().getLast()).whenComplete((found, error) -> desk.platform().scheduler().runOnMainThread(() ->
                 LocaleScope.run(locale, () -> {
                     if (viewer.isOnline()) {
                         show.accept(error == null ? found.orElse(null) : null);

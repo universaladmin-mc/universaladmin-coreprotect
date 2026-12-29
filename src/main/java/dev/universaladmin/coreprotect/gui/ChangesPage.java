@@ -240,7 +240,9 @@ public final class ChangesPage extends AbstractGuiPage {
         } else if (reader.hasMore()) {
             view.place(GuiLayout.NEXT_PAGE_SLOT, GuiButton.of(GuiItem.of(framework.icons().nextPage(), text("coreprotect.changes.older"),
                     List.of(text("coreprotect.changes.older-hint"))), click -> {
-                page++;
+                if (groups.size() % GuiLayout.contentSize() == 0) {
+                    page++; // otherwise this page goes on with them
+                }
                 redraw(click.viewer(), Reading.ON);
             }), viewer);
         }
