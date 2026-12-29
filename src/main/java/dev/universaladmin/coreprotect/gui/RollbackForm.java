@@ -133,7 +133,8 @@ public final class RollbackForm {
                     }
                     if (error == null && found.isPresent()) {
                         PlayerRef target = found.get();
-                        preview(viewer, draft, new Selection(People.names(desk.platform(), viewer, target), since, area), target);
+                        preview(viewer, draft, new Selection(People.names(desk.platform(), viewer, target), since, area,
+                                new PlayerRef(target.id(), People.recorded(target))), target);
                     } else if (LogNames.valid(name) && viewer.hasPermission(CoreProtectPermissions.ROLLBACK_EVERYBODY.value())) {
                         // Only the log remembers them: nobody can say whether one may act against them.
                         preview(viewer, draft, new Selection(List.of(name), since, area), null);

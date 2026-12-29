@@ -1,9 +1,7 @@
 package dev.universaladmin.coreprotect.gui;
 
-import dev.universaladmin.core.PlayerRef;
 import dev.universaladmin.coreprotect.CoreProtectPermissions;
 import dev.universaladmin.coreprotect.CoreProtectSettings;
-import dev.universaladmin.coreprotect.log.LogNames;
 import dev.universaladmin.coreprotect.log.LogState;
 import dev.universaladmin.coreprotect.rollback.Operation;
 import dev.universaladmin.coreprotect.rollback.RollbackRecord;
@@ -126,6 +124,9 @@ public final class HomePage extends AbstractGuiPage {
         lore.add(desk.texts().time(entry.at(), desk.rollbacks().now()));
         lore.add(desk.texts().area(entry.selection().area()));
         lore.add(text("coreprotect.preview.entries", Texts.number(entry.entries())));
+        if (entry.partial()) {
+            lore.add(text("coreprotect.home.partial"));
+        }
         String key = "coreprotect.home.done." + entry.operation().key();
         Material icon = entry.operation() == Operation.ROLLBACK ? Material.TNT : Material.GOLDEN_APPLE;
         Component name = text(key, Texts.number(entry.id()), desk.texts().who(entry.selection()));
@@ -145,19 +146,12 @@ public final class HomePage extends AbstractGuiPage {
 
     /** The preview of the way back: exactly the same selection, the other way round. */
     public static void undo(Desk desk, Player viewer, RollbackRecord entry, Consumer<GuiPage> opener) {
-        Selection selection = entry.selection();
-        Consumer<PlayerRef> show = target ->
-                opener.accept(new PreviewPage(desk, entry.operation().opposite(), selection, target, entry.id()));
-        if (selection.everybody() || LogNames.isCause(selection.who())) {
-            show.accept(null);
-            return;
-        }
         String locale = LocaleScope.current();
-        // The last name is the player's own, if the first is a nick.
-        People.find(desk.platform(), selection.names().getLast()).whenComplete((found, error) -> desk.platform().scheduler().runOnMainThread(() ->
+        People.today(desk.platform(), entry.selection()).whenComplete((today, error) -> desk.platform().scheduler().runOnMainThread(() ->
                 LocaleScope.run(locale, () -> {
                     if (viewer.isOnline()) {
-                        show.accept(error == null ? found.orElse(null) : null);
+                        Selection selection = error == null ? today : entry.selection();
+                        opener.accept(new PreviewPage(desk, entry.operation().opposite(), selection, selection.player(), entry.id()));
                     }
                 })));
     }

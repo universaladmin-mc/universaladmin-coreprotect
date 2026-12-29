@@ -4,6 +4,7 @@ import dev.universaladmin.core.UniversalAdmin;
 import dev.universaladmin.core.UniversalAdminProvider;
 import dev.universaladmin.coreprotect.bridge.InstalledBlockLog;
 import dev.universaladmin.coreprotect.log.LogState;
+import dev.universaladmin.coreprotect.rollback.RollbackHistory;
 import dev.universaladmin.coreprotect.rollback.YamlRollbackStore;
 import dev.universaladmin.localization.MessageBundles;
 import java.util.Optional;
@@ -36,7 +37,7 @@ public final class CoreProtectExtension extends JavaPlugin {
         MessageBundles.register(this, universalAdmin.get().messages(), "en_US", "de_DE");
         InstalledBlockLog log = new InstalledBlockLog();
         universalAdmin.get().extensions().register(this,
-                new CoreProtectModule(log, new YamlRollbackStore(getDataPath().resolve("rollbacks.yml"), getLogger())));
+                new CoreProtectModule(log, new RollbackHistory(new YamlRollbackStore(getDataPath().resolve("rollbacks.yml"), getLogger()))));
         universalAdmin.get().extensions().updatesFrom(this, "universaladmin-mc/universaladmin-coreprotect", "universaladmin-coreprotect-");
         // Once everything has started: CoreProtect may come after us.
         getServer().getScheduler().runTask(this, () -> report(log));

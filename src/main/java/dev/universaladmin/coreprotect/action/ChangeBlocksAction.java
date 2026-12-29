@@ -25,16 +25,23 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /** Does what a {@link Preview} showed: a rollback or a restore. Nothing changes the world without going through here. */
 public final class ChangeBlocksAction implements Action<ChangeBlocksAction.Input, RollbackRecord> {
 
     /**
-     * @param target  the player it is about, {@code null} for everybody or something that is not a player
-     * @param preview what was shown and confirmed
-     * @param wayBack the entry of the history this takes back, 0 for none
+     * @param target     the player it is about, {@code null} for everybody or something that is not a player
+     * @param preview    what was shown and confirmed
+     * @param wayBack    the entry of the history this takes back, 0 for none
+     * @param overOthers whether it was confirmed that what other players did there since gets lost
+     * @param entries    how many entries it changed, for the audit log: what it writes is made from this afterwards
      */
-    public record Input(PlayerRef target, Preview preview, int wayBack) {
+    public record Input(PlayerRef target, Preview preview, int wayBack, boolean overOthers, AtomicInteger entries) {
+
+        public Input(PlayerRef target, Preview preview, int wayBack, boolean overOthers) {
+            this(target, preview, wayBack, overOthers, new AtomicInteger(preview.entries()));
+        }
     }
 
     private final Operation operation;
@@ -73,14 +80,21 @@ public final class ChangeBlocksAction implements Action<ChangeBlocksAction.Input
                 && !context.actor().hasPermission(CoreProtectPermissions.ROLLBACK_EVERYBODY)) {
             return Optional.of(ValidationError.of(FailureReason.NOT_PERMITTED, MessageKey.of("coreprotect.rollback.needs-player")));
         }
+        if (input.preview().costsOthers() && !input.overOthers()) {
+            return Optional.of(ValidationError.of(FailureReason.VALIDATION, MessageKey.of("coreprotect.rollback.others"),
+                    input.preview().changedByOthers()));
+        }
         return rollbacks.limits().check(input.preview(), input.wayBack() != 0, rollbacks.now()).or(rollbacks::busy);
     }
 
     @Override
     public CompletableFuture<ActionResult<RollbackRecord>> execute(ActionContext context, Input input) {
         return rollbacks.run(input.preview(), input.wayBack(), context.actor().displayName()).thenApply(result -> switch (result) {
-            case ActionResult.Success<RollbackRecord> done -> ActionResult.success(done.value(), message(done.value()),
-                    String.valueOf(done.value().entries()), done.value().selection().who(), String.valueOf(done.value().id()));
+            case ActionResult.Success<RollbackRecord> done -> {
+                input.entries().set(done.value().entries());
+                yield ActionResult.success(done.value(), message(done.value()),
+                        String.valueOf(done.value().entries()), done.value().selection().who(), String.valueOf(done.value().id()));
+            }
             case ActionResult.Failure<RollbackRecord> failure -> failure;
         });
     }
@@ -101,14 +115,14 @@ public final class ChangeBlocksAction implements Action<ChangeBlocksAction.Input
     private String summary(Input input) {
         Selection selection = input.preview().selection();
         Area area = selection.area();
-        return (operation == Operation.ROLLBACK ? "Rolled back " : "Restored ") + input.preview().entries() + " block changes"
+        return (operation == Operation.ROLLBACK ? "Rolled back " : "Restored ") + input.entries() + " block changes"
                 + (selection.everybody() ? " of everybody" : " of " + selection.who()) + " within " + area.radius() + " blocks of "
                 + area.world() + " " + area.x() + " " + area.z();
     }
 
     private static List<?> auditArgs(Input input) {
         Preview preview = input.preview();
-        return List.of(preview.entries(), preview.area().radius(), preview.area().world() + " " + preview.area().x() + " " + preview.area().z(),
+        return List.of(input.entries().get(), preview.area().radius(), preview.area().world() + " " + preview.area().x() + " " + preview.area().z(),
                 DurationParser.format(preview.selection().reach(preview.madeAt())));
     }
 
@@ -122,6 +136,9 @@ public final class ChangeBlocksAction implements Action<ChangeBlocksAction.Input
         numbers.put("blocks-appearing", preview.appearingBlocks());
         numbers.put("blocks-disappearing", preview.disappearingBlocks());
         numbers.put("chunks", preview.chunks());
+        if (preview.costsOthers()) {
+            numbers.put("blocks-of-others", preview.changedByOthers());
+        }
         if (input.wayBack() != 0) {
             numbers.put("way-back-of", input.wayBack());
         }

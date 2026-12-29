@@ -41,7 +41,7 @@ public record Limits(Duration maxTime, int maxRadius, int maxEntries) {
         if (preview.tooMany()) {
             return refuse("coreprotect.rollback.too-many", String.valueOf(maxEntries));
         }
-        if (preview.empty()) {
+        if (preview.nothingToDo()) {
             return refuse("coreprotect.rollback.nothing");
         }
         return Optional.empty();

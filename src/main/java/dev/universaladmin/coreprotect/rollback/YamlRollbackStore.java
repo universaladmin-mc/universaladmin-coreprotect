@@ -1,5 +1,6 @@
 package dev.universaladmin.coreprotect.rollback;
 
+import dev.universaladmin.core.PlayerRef;
 import dev.universaladmin.coreprotect.log.Area;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -9,6 +10,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.bukkit.configuration.InvalidConfigurationException;
@@ -58,7 +60,7 @@ public final class YamlRollbackStore implements RollbackHistory.Store {
             Path fresh = file.resolveSibling(file.getFileName() + ".new");
             Files.writeString(fresh, yaml.saveToString());
             Files.move(fresh, file, StandardCopyOption.REPLACE_EXISTING);
-        } catch (IOException e) {
+        } catch (IOException | RuntimeException e) {
             logger.log(Level.WARNING, "Could not write " + file + " - after a restart the last rollback cannot be taken back from the menu", e);
         }
     }
@@ -69,6 +71,10 @@ public final class YamlRollbackStore implements RollbackHistory.Store {
         map.put("id", entry.id());
         map.put("operation", entry.operation().key());
         map.put("names", new ArrayList<>(entry.selection().names())); // of its own: YAML writes the same list twice as a reference
+        if (entry.selection().player() != null) {
+            map.put("player", entry.selection().player().id().toString());
+            map.put("player-name", entry.selection().player().name());
+        }
         map.put("since", entry.selection().since());
         map.put("world", area.world());
         map.put("x", area.x());
@@ -80,15 +86,19 @@ public final class YamlRollbackStore implements RollbackHistory.Store {
         map.put("entries", entry.entries());
         map.put("way-back-of", entry.wayBack());
         map.put("undone-by", entry.undoneBy());
+        if (entry.partial()) {
+            map.put("partial", true);
+        }
         return map;
     }
 
     private static RollbackRecord read(Map<?, ?> map) {
         Area area = new Area(text(map, "world"), number(map, "x"), number(map, "y"), number(map, "z"), number(map, "radius"));
         List<String> names = ((List<?>) map.get("names")).stream().map(String::valueOf).toList();
+        PlayerRef player = map.containsKey("player") ? new PlayerRef(UUID.fromString(text(map, "player")), text(map, "player-name")) : null;
         return new RollbackRecord(number(map, "id"), Operation.valueOf(text(map, "operation").toUpperCase(java.util.Locale.ROOT)),
-                new Selection(names, whole(map, "since"), area), text(map, "by"), whole(map, "at"), number(map, "entries"),
-                number(map, "way-back-of"), number(map, "undone-by"));
+                new Selection(names, whole(map, "since"), area, player), text(map, "by"), whole(map, "at"), number(map, "entries"),
+                number(map, "way-back-of"), number(map, "undone-by"), Boolean.TRUE.equals(map.get("partial")));
     }
 
     private static String text(Map<?, ?> map, String key) {

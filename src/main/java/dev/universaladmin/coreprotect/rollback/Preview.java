@@ -3,6 +3,7 @@ package dev.universaladmin.coreprotect.rollback;
 import dev.universaladmin.coreprotect.log.Area;
 import dev.universaladmin.coreprotect.log.Change;
 import dev.universaladmin.coreprotect.log.ChangeKind;
+import dev.universaladmin.coreprotect.log.LogNames;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -22,9 +23,11 @@ import java.util.function.Predicate;
  * @param chunks          how many chunks it reaches into
  * @param unloadedChunks  how many of these nobody is near
  * @param unloadedBlocks  how many blocks are in them
- * @param alreadyDone     entries it passes over, because they are as wanted already
+ * @param alreadyDone     how many of the entries are marked as done already; they are done once more all the same
  * @param doneByOthers    for a restore: entries an earlier rollback had undone that is not the one to take back
- * @param changedByOthers places somebody else has changed since, which would be overwritten
+ * @param changedByOthers places where something another player has built or removed since would be lost
+ * @param maybeMoreOthers whether there may be more of these, because so much happened there that not all of it was read
+ * @param unfinished      whether it takes back one that stopped in the middle - what is marked in the log says nothing then
  * @param people          how many different names are in it
  * @param tooMany         whether there are more entries than allowed - the rest of the numbers is incomplete then
  * @param lowest          the lowest block, 0 without any
@@ -33,8 +36,8 @@ import java.util.function.Predicate;
  */
 public record Preview(
         Operation operation, Selection selection, int entries, Map<String, Integer> appearing, Map<String, Integer> disappearing,
-        int chunks, int unloadedChunks, int unloadedBlocks, int alreadyDone, int doneByOthers, int changedByOthers, int people,
-        boolean tooMany, int lowest, int highest, long madeAt) {
+        int chunks, int unloadedChunks, int unloadedBlocks, int alreadyDone, int doneByOthers, int changedByOthers,
+        boolean maybeMoreOthers, boolean unfinished, int people, boolean tooMany, int lowest, int highest, long madeAt) {
 
     /** A chunk of the world of the selection. */
     public record Chunk(int x, int z) {
@@ -53,6 +56,21 @@ public record Preview(
 
     public boolean empty() {
         return entries == 0;
+    }
+
+    /** Whether everything in it is as wanted already, as far as the log knows. */
+    public boolean nothingToDo() {
+        return empty() || alreadyDone == entries && !unfinished;
+    }
+
+    /** Whether something other players did there since would be lost, or may be. */
+    public boolean costsOthers() {
+        return changedByOthers > 0 || maybeMoreOthers;
+    }
+
+    /** Whether it would do more than {@code shown} said: somebody went on meanwhile. */
+    boolean goesFurtherThan(Preview shown) {
+        return entries > shown.entries || changedByOthers > shown.changedByOthers || maybeMoreOthers && !shown.maybeMoreOthers;
     }
 
     /** How many blocks of the world it changes. */
@@ -80,16 +98,15 @@ public record Preview(
     }
 
     /**
-     * @param rows     the blocks of the selection, newest first
-     * @param others   what others did there since, newest first
-     * @param max      how many entries are allowed
-     * @param expected how many entries a restore takes back if it is the way back from a rollback, otherwise -1
-     * @param loaded   whether a chunk is loaded
+     * @param rows      the blocks of the selection, newest first
+     * @param others    what others did there since, newest first; one more than {@code max} if there is more
+     * @param max       how many entries are allowed
+     * @param takesBack the one this is the way back from, {@code null} for none
+     * @param loaded    whether a chunk is loaded
      */
     public static Preview of(Operation operation, Selection selection, List<Change> rows, List<Change> others,
-            int max, int expected, Predicate<Chunk> loaded, long madeAt) {
+            int max, RollbackRecord takesBack, Predicate<Chunk> loaded, long madeAt) {
         int alreadyDone = 0;
-        int entries = 0;
         Set<String> people = new HashSet<>();
         // The newest entry of a block comes first: it says what was there in the end, the oldest what was there before.
         Map<Block, Change> newest = new HashMap<>();
@@ -97,9 +114,7 @@ public record Preview(
         for (Change row : rows) {
             if (row.rolledBack() == (operation == Operation.ROLLBACK)) {
                 alreadyDone++;
-                continue;
             }
-            entries++;
             people.add(row.who());
             Block block = Block.of(row);
             newest.putIfAbsent(block, row);
@@ -134,18 +149,31 @@ public record Preview(
             lowest = Math.min(lowest, block.y());
             highest = Math.max(highest, block.y());
         }
-        Set<Block> overwritten = new HashSet<>();
-        for (Change other : others) {
-            Block block = Block.of(other);
-            Change mine = newest.get(block);
-            if (mine != null && !other.rolledBack() && other.time() >= mine.time()) {
-                overwritten.add(block);
+        boolean unfinished = takesBack != null && takesBack.partial();
+        // A finished one has already overwritten whatever was there before it.
+        long settled = takesBack == null || unfinished ? Long.MIN_VALUE : takesBack.at();
+        Map<Block, Change> last = new HashMap<>();
+        others.stream().filter(other -> !other.rolledBack()).forEach(other -> last.putIfAbsent(Block.of(other), other));
+        int overwritten = 0;
+        long since = Long.MAX_VALUE; // the first moment from which on it matters what others did
+        for (Block block : newest.keySet()) {
+            long mine = Math.max(newest.get(block).time(), settled);
+            since = Math.min(since, mine);
+            Change other = last.get(block);
+            if (other != null && other.time() >= mine && !LogNames.isCause(other.who())) {
+                Change then = operation == Operation.ROLLBACK ? oldest.get(block) : newest.get(block);
+                boolean something = !left(then, operation == Operation.ROLLBACK ? ChangeKind.BROKEN : ChangeKind.PLACED).isEmpty();
+                if (something || other.kind() == ChangeKind.PLACED) { // otherwise nothing is there, before and after
+                    overwritten++;
+                }
             }
         }
-        int doneByOthers = operation == Operation.RESTORE && expected >= 0 ? Math.max(0, entries - expected) : 0;
+        boolean maybeMore = others.size() > max && others.getLast().time() >= since;
+        int undone = rows.size() - alreadyDone;
+        int doneByOthers = operation == Operation.RESTORE && takesBack != null ? Math.max(0, undone - takesBack.entries()) : 0;
         boolean none = chunks.isEmpty();
-        return new Preview(operation, selection, entries, sorted(appearing), sorted(disappearing), chunks.size(), unloaded.size(),
-                unloadedBlocks, alreadyDone, doneByOthers, overwritten.size(), people.size(), rows.size() > max,
+        return new Preview(operation, selection, rows.size(), sorted(appearing), sorted(disappearing), chunks.size(), unloaded.size(),
+                unloadedBlocks, alreadyDone, doneByOthers, overwritten, maybeMore, unfinished, people.size(), rows.size() > max,
                 none ? 0 : lowest, none ? 0 : highest, madeAt);
     }
 

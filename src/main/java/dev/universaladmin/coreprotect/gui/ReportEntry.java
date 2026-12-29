@@ -19,6 +19,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
@@ -100,8 +101,8 @@ public final class ReportEntry implements PlayerMenuEntry {
 
     private void choose(GuiClickContext click, String title, List<ReportPlaces.Place> found) {
         Player viewer = click.viewer();
-        Optional<ReportPlaces.Place> shown = found.stream().filter(place -> title.equals(PlainTextComponentSerializer.plainText()
-                .serialize(desk.texts().text("reports.gui.detail.title", Texts.number(place.report()))))).findFirst();
+        Optional<ReportPlaces.Place> shown = shown(found, title, place -> PlainTextComponentSerializer.plainText()
+                .serialize(desk.texts().text("reports.gui.detail.title", Texts.number(place.report()))));
         if (shown.isPresent()) {
             open(click, shown.get());
             return;
@@ -113,6 +114,12 @@ public final class ReportEntry implements PlayerMenuEntry {
         }
         SelectionDialog.open(viewer, desk.framework(), desk.messages(), desk.platform().scheduler(),
                 desk.texts().text("coreprotect.report.choose"), withPlace, this::describe, this::open);
+    }
+
+    /** The report the page is about, if its title says so: somebody may have taken the number out of that text. */
+    static Optional<ReportPlaces.Place> shown(List<ReportPlaces.Place> found, String title, Function<ReportPlaces.Place, String> titleOf) {
+        List<ReportPlaces.Place> matching = found.stream().filter(place -> title.equals(titleOf.apply(place))).toList();
+        return matching.size() == 1 ? Optional.of(matching.getFirst()) : Optional.empty();
     }
 
     private GuiItem describe(ReportPlaces.Place place) {

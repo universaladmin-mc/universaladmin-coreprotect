@@ -5,6 +5,7 @@ import dev.universaladmin.core.PlayerDirectory;
 import dev.universaladmin.core.PlayerNames;
 import dev.universaladmin.core.PlayerRef;
 import dev.universaladmin.core.UniversalAdmin;
+import dev.universaladmin.coreprotect.rollback.Selection;
 import dev.universaladmin.status.Nicks;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -49,6 +50,23 @@ public final class People {
         }
         return platform.services().get(PlayerDirectory.class).map(directory -> directory.findByName(name))
                 .orElseGet(() -> CompletableFuture.completedFuture(Optional.empty()));
+    }
+
+    /** {@code selection} with the name its player has today; found on a background thread if need be. */
+    static CompletableFuture<Selection> today(UniversalAdmin platform, Selection selection) {
+        PlayerRef player = selection.player();
+        Optional<PlayerDirectory> directory = platform.services().get(PlayerDirectory.class);
+        if (player == null || directory.isEmpty()) {
+            return CompletableFuture.completedFuture(selection);
+        }
+        return directory.get().findById(player.id()).thenCompose(found -> {
+            String name = found.map(PlayerRef::name).orElse(player.name());
+            if (name.equals(player.name())) {
+                return CompletableFuture.completedFuture(selection);
+            }
+            return directory.get().findByName(player.name()).thenApply(other ->
+                    selection.calledNow(name, other.filter(somebody -> !somebody.id().equals(player.id())).isPresent()));
+        });
     }
 
     /** The name to act against {@code target} under: their own, as in the audit log. */

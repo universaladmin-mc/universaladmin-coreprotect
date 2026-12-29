@@ -30,6 +30,7 @@ import dev.universaladmin.gui.GuiRenderContext;
 import dev.universaladmin.gui.GuiView;
 import dev.universaladmin.gui.Pagination;
 import dev.universaladmin.localization.LocaleScope;
+import dev.universaladmin.status.Nicks;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -215,6 +216,9 @@ public final class ChangesPage extends AbstractGuiPage {
                 hints.add(text("coreprotect.changes.empty-unknown", who));
             }
             hints.add(text("coreprotect.changes.empty-hint"));
+            if (who != null && !LogNames.isCause(who) && desk.platform().services().get(Nicks.class).isPresent()) {
+                hints.add(text("coreprotect.changes.empty-nick"));
+            }
             view.place(GuiLayout.contentSlot(MIDDLE), GuiItem.of(framework.icons().empty(), text("coreprotect.changes.empty"), hints));
             return;
         }

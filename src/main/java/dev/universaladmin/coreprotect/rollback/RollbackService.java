@@ -16,6 +16,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
@@ -29,9 +30,14 @@ import java.util.logging.Logger;
  */
 public final class RollbackService implements AutoCloseable {
 
-    /** How often, and how many times, it looks whether the log has noted what was done. */
+    /** More happened there since the preview: it has to be looked at again. */
+    public static final MessageKey OUTDATED = MessageKey.of("coreprotect.rollback.changed");
+
+    /** How often, and for how long, it looks whether the log has noted what was done. */
     private static final long NOTED_EVERY_MILLIS = 250;
-    private static final int NOTED_CHECKS = 60;
+    private static final long NOTED_NANOS = TimeUnit.SECONDS.toNanos(15);
+    /** How long the server may wait at its end for the report about one that is done. */
+    private static final long REPORT_SECONDS = 3;
 
     /**
      * One that runs right now.
@@ -56,6 +62,7 @@ public final class RollbackService implements AutoCloseable {
     private final Logger logger;
     private final ExecutorService worker = Executors.newSingleThreadExecutor(LookupGate.daemons("UniversalAdmin CoreProtect rollback"));
     private final AtomicReference<Running> running = new AtomicReference<>();
+    private volatile boolean closed;
 
     /** @param clock now, in seconds since 1970 */
     public RollbackService(BlockLog log, Supplier<Limits> limits, RollbackHistory history, LoadedChunks loadedChunks,
@@ -95,13 +102,14 @@ public final class RollbackService implements AutoCloseable {
         List<Change> rows = log.blocksIn(selection, max + 1);
         List<Change> others = rows.isEmpty() || selection.everybody() ? List.of() : log.blocksByOthers(selection, max + 1);
         Set<Preview.Chunk> loaded = loadedChunks.of(selection.area().world(), Preview.chunksOf(rows));
-        int expected = history.find(wayBack).map(RollbackRecord::entries).orElse(-1);
-        return Preview.of(operation, selection, rows, others, max, expected, loaded::contains, now());
+        return Preview.of(operation, selection, rows, others, max, history.find(wayBack).orElse(null), loaded::contains, now());
     }
 
     /**
-     * Does what {@code preview} showed. Refuses while another one runs; the
-     * numbers of the result are those of what was really changed.
+     * Does what {@code preview} showed, and nothing beyond it: it looks once
+     * more right before, and refuses if there is more by now. Refuses while
+     * another one runs, too. The numbers of the result are those of what was
+     * really changed.
      */
     public CompletableFuture<ActionResult<RollbackRecord>> run(Preview preview, int wayBack, String by) {
         Running next = new Running(preview.operation(), preview.selection(), by, now(), preview.entries());
@@ -115,6 +123,9 @@ public final class RollbackService implements AutoCloseable {
                 try {
                     outcome = change(preview, wayBack, by);
                 } catch (RuntimeException | LinkageError e) {
+                    if (closed) {
+                        return; // the server has stopped below it; close() has said so, and the history knows
+                    }
                     logger.log(Level.SEVERE, "A " + preview.operation().key() + " failed", e);
                     outcome = ActionResult.internalError(e);
                 } finally {
@@ -122,11 +133,15 @@ public final class RollbackService implements AutoCloseable {
                 }
                 result.complete(outcome);
             });
-        } catch (RejectedExecutionException closed) {
+        } catch (RejectedExecutionException rejected) {
             running.set(null);
-            result.complete(ActionResult.failure(FailureReason.FEATURE_DISABLED, "The module is switched off"));
+            result.complete(switchedOff());
         }
         return result;
+    }
+
+    private static ActionResult<RollbackRecord> switchedOff() {
+        return ActionResult.failure(FailureReason.FEATURE_DISABLED, "The module is switched off");
     }
 
     /** Why a new one cannot start right now, if it cannot. */
@@ -143,33 +158,60 @@ public final class RollbackService implements AutoCloseable {
                 : ActionResult.failure(FailureReason.CONFLICT, MessageKey.of("coreprotect.rollback.running." + now.operation().key()), now.by());
     }
 
-    private ActionResult<RollbackRecord> change(Preview preview, int wayBack, String by) {
-        Operation operation = preview.operation();
-        Selection selection = preview.selection();
-        int max = limits().maxEntries();
+    private ActionResult<RollbackRecord> change(Preview shown, int wayBack, String by) {
+        Operation operation = shown.operation();
+        Selection selection = shown.selection();
+        Preview preview;
+        RollbackRecord record;
+        BlockLog.Applied applied;
         try {
-            // Counted again: they may have gone on since the preview.
-            List<Change> rows = log.blocksIn(selection, max + 1);
-            if (rows.size() > max) {
-                return ActionResult.failure(FailureReason.VALIDATION, MessageKey.of("coreprotect.rollback.too-many"), String.valueOf(max));
+            preview = preview(operation, selection, wayBack);
+            Optional<ValidationError> refused = limits().check(preview, wayBack != 0, now());
+            if (refused.isPresent()) {
+                ValidationError error = refused.get();
+                return ActionResult.failure(error.reason(), error.messageKey(), error.messageArgs().toArray());
             }
-            int before = done(operation, rows);
-            int entries = rows.size() - before;
-            if (entries == 0) {
-                return ActionResult.failure(FailureReason.VALIDATION, MessageKey.of("coreprotect.rollback.nothing"));
+            if (preview.goesFurtherThan(shown)) {
+                return ActionResult.failure(FailureReason.CONFLICT, OUTDATED);
             }
-            BlockLog.Applied applied = log.apply(operation, selection);
-            return switch (applied) {
-                case NOT_STARTED -> ActionResult.failure(FailureReason.CONFLICT, MessageKey.of("coreprotect.rollback.not-started"));
-                case ABORTED -> ActionResult.failure(FailureReason.INTERNAL_ERROR, MessageKey.of("coreprotect.rollback.aborted"));
-                case DONE -> {
-                    waitUntilNoted(operation, selection, before + entries);
-                    yield ActionResult.success(history.add(operation, selection, by, now(), entries, wayBack));
-                }
-            };
+            if (closed) {
+                return switchedOff();
+            }
+            record = history.begin(operation, selection, by, now(), preview.entries(), wayBack);
+            applied = apply(record);
         } catch (BlockLogException e) {
             return ActionResult.failure(FailureReason.CONFLICT,
                     MessageKey.of(e.state() == LogState.READY ? "coreprotect.lookup.no-answer" : e.state().messageKey()), log.version());
+        }
+        return switch (applied.outcome()) {
+            case NOT_STARTED -> {
+                history.drop(record);
+                yield ActionResult.failure(FailureReason.CONFLICT, MessageKey.of("coreprotect.rollback.not-started"));
+            }
+            case ABORTED -> ActionResult.failure(FailureReason.INTERNAL_ERROR, MessageKey.of("coreprotect.rollback.aborted"),
+                    String.valueOf(history.stopped(record).id()));
+            case DONE -> {
+                // The world is changed: from here on it is done, whatever the log has to say.
+                RollbackRecord done = history.finish(record, applied.entries());
+                waitUntilNoted(operation, selection, preview.entries());
+                yield ActionResult.success(done);
+            }
+        };
+    }
+
+    private BlockLog.Applied apply(RollbackRecord record) throws BlockLogException {
+        try {
+            return log.apply(record.operation(), record.selection());
+        } catch (BlockLogException refused) {
+            history.drop(record);
+            throw refused;
+        } catch (RuntimeException | LinkageError e) {
+            if (closed) {
+                throw e;
+            }
+            // Nobody knows how far it got.
+            logger.log(Level.SEVERE, "A " + record.operation().key() + " failed", e);
+            return BlockLog.Applied.ABORTED;
         }
     }
 
@@ -177,9 +219,17 @@ public final class RollbackService implements AutoCloseable {
      * The world is changed first and the log a moment later. Until then a
      * preview of the way back would claim that there is nothing to take back.
      */
-    private void waitUntilNoted(Operation operation, Selection selection, int expected) throws BlockLogException {
-        for (int check = 0; check < NOTED_CHECKS; check++) {
-            if (done(operation, log.blocksIn(selection, limits().maxEntries() + 1)) >= expected) {
+    private void waitUntilNoted(Operation operation, Selection selection, int expected) {
+        long until = System.nanoTime() + NOTED_NANOS;
+        while (!closed) {
+            try {
+                if (done(operation, log.blocksIn(selection, limits().maxEntries() + 1)) >= expected) {
+                    return;
+                }
+            } catch (BlockLogException busy) {
+                // Writing it down right now, probably.
+            } catch (RuntimeException | LinkageError e) {
+                logger.log(Level.WARNING, "Could not see whether CoreProtect has noted the " + operation.key(), e);
                 return;
             }
             try {
@@ -188,8 +238,11 @@ public final class RollbackService implements AutoCloseable {
                 Thread.currentThread().interrupt();
                 return;
             }
+            if (System.nanoTime() > until) {
+                logger.warning("CoreProtect has not noted the " + operation.key() + " in its log yet - taking it back may find less than expected.");
+                return;
+            }
         }
-        logger.warning("CoreProtect has not noted the " + operation.key() + " in its log yet - taking it back may find less than expected.");
     }
 
     /** How many of {@code rows} are as {@code operation} leaves them. */
@@ -199,7 +252,21 @@ public final class RollbackService implements AutoCloseable {
 
     @Override
     public void close() {
-        // What runs goes on: it waits for the main thread, which must not wait for it.
+        closed = true;
         worker.shutdown();
+        // What changes the world right now goes on: it waits for the main thread, which must not wait for it.
+        if (history.begun().isEmpty()) {
+            try {
+                // Either done, then this is about the audit log, or not begun, then it does not any more.
+                worker.awaitTermination(REPORT_SECONDS, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+        for (RollbackRecord record : history.begun()) {
+            logger.warning("The " + record.operation().key() + " #" + record.id() + " by " + record.by() + " (" + record.entries()
+                    + " entries) is still running. If the server stops now, only some of the blocks are changed; it can be taken "
+                    + "back afterwards with /admin blocks undo " + record.id() + ".");
+        }
     }
 }

@@ -48,12 +48,12 @@ class LimitsTest {
     @Test
     void whatThePreviewShowsIsCheckedToo() {
         Preview preview = Preview.of(Operation.ROLLBACK, selection(3600, 10),
-                List.of(change(NOW - 10, "Griefer", ChangeKind.BROKEN, "stone", 0, 64, 0)), List.of(), 10, -1, chunk -> true, NOW);
+                List.of(change(NOW - 10, "Griefer", ChangeKind.BROKEN, "stone", 0, 64, 0)), List.of(), 10, null, chunk -> true, NOW);
         assertEquals("allowed", check(preview, NOW + 600));
         assertEquals("coreprotect.rollback.preview-old", check(preview, NOW + 601));
         assertEquals("coreprotect.rollback.nothing", check(Preview.of(Operation.ROLLBACK, selection(3600, 10), List.of(), List.of(),
-                10, -1, chunk -> true, NOW), NOW));
+                10, null, chunk -> true, NOW), NOW));
         assertEquals("coreprotect.rollback.too-many", check(Preview.of(Operation.ROLLBACK, selection(3600, 10),
-                List.of(change(NOW - 10, "Griefer", ChangeKind.BROKEN, "stone", 0, 64, 0)), List.of(), 0, -1, chunk -> true, NOW), NOW));
+                List.of(change(NOW - 10, "Griefer", ChangeKind.BROKEN, "stone", 0, 64, 0)), List.of(), 0, null, chunk -> true, NOW), NOW));
     }
 }

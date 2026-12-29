@@ -17,7 +17,15 @@ class PreviewTest {
     private static final Selection SELECTION = new Selection(List.of("Griefer"), 1000, new Area("world", 0, 64, 0, 20));
 
     private static Preview preview(Operation operation, List<Change> rows, List<Change> others) {
-        return Preview.of(operation, SELECTION, rows, others, 100, -1, chunk -> chunk.x() == 0, 2000);
+        return Preview.of(operation, SELECTION, rows, others, 100, null, chunk -> chunk.x() == 0, 2000);
+    }
+
+    private static RollbackRecord rollback(long at, int entries, boolean partial) {
+        return new RollbackRecord(1, Operation.ROLLBACK, SELECTION, "Nick", at, entries, 0, 0, partial);
+    }
+
+    private static Change undone(long time, ChangeKind kind, String what, int x) {
+        return new Change(time, "Griefer", kind, what, 1, "world", x, 64, 0, true);
     }
 
     @Test
@@ -48,10 +56,10 @@ class PreviewTest {
                 change(1501, "Griefer", ChangeKind.BROKEN, "dirt", 2, 64, 0));
         Preview preview = preview(Operation.RESTORE, done, List.of());
 
-        assertEquals(2, preview.entries());
+        assertEquals(3, preview.entries(), "the dirt vanishes too, though nobody has brought it back");
         assertEquals(1, preview.alreadyDone());
         assertEquals(Map.of("tnt", 1), preview.appearing());
-        assertEquals(Map.of("stone", 1), preview.disappearing());
+        assertEquals(Map.of("stone", 1, "dirt", 1), preview.disappearing());
     }
 
     @Test
@@ -84,6 +92,67 @@ class PreviewTest {
                 change(1400, "Helper", ChangeKind.PLACED, "stone", 1, 64, 0)));
 
         assertEquals(1, preview.changedByOthers(), "later and at the same place only");
+        assertTrue(preview.costsOthers());
+    }
+
+    @Test
+    void onlyWhatIsLostCounts() {
+        List<Change> mine = List.of(change(1503, "Griefer", ChangeKind.PLACED, "tnt", 0, 64, 0),
+                change(1502, "Griefer", ChangeKind.BROKEN, "stone", 1, 64, 0),
+                change(1501, "Griefer", ChangeKind.PLACED, "dirt", 2, 64, 0));
+        Preview preview = preview(Operation.ROLLBACK, mine, List.of(
+                change(1603, "Helper", ChangeKind.BROKEN, "tnt", 0, 64, 0), // it is gone, and stays gone
+                change(1602, "#water", ChangeKind.PLACED, "water", 1, 64, 0), // nobody's work
+                change(1601, "Helper", ChangeKind.PLACED, "chest", 2, 64, 0)));
+
+        assertEquals(1, preview.changedByOthers(), "the chest");
+    }
+
+    @Test
+    void whatOthersBuiltOnSomethingRolledBackCounts() {
+        List<Change> rows = List.of(change(1700, "Griefer", ChangeKind.BROKEN, "dirt", 5, 64, 0), undone(1500, ChangeKind.BROKEN, "stone", 1));
+        Preview preview = preview(Operation.ROLLBACK, rows, List.of(change(1600, "Owner", ChangeKind.PLACED, "bricks", 1, 64, 0)));
+
+        assertEquals(2, preview.entries());
+        assertEquals(2, preview.blocks());
+        assertEquals(1, preview.alreadyDone());
+        assertEquals(1, preview.changedByOthers());
+    }
+
+    @Test
+    void theWayBackDoesNotCostWhatIsGoneAlready() {
+        List<Change> rows = List.of(undone(1500, ChangeKind.BROKEN, "stone", 1), undone(1499, ChangeKind.PLACED, "tnt", 2));
+        List<Change> others = List.of(change(1900, "Owner", ChangeKind.PLACED, "chest", 2, 64, 0),
+                change(1600, "Owner", ChangeKind.PLACED, "bricks", 1, 64, 0));
+        assertEquals(1, Preview.of(Operation.RESTORE, SELECTION, rows, others, 100, rollback(1800, 2, false), chunk -> true, 2000)
+                .changedByOthers(), "the bricks were lost to the rollback, the chest came later");
+        assertEquals(2, Preview.of(Operation.RESTORE, SELECTION, rows, others, 100, rollback(1800, 2, true), chunk -> true, 2000)
+                .changedByOthers(), "nobody knows how far that one got");
+    }
+
+    @Test
+    void whereTooMuchHappenedToReadThereMayBeMore() {
+        List<Change> mine = List.of(change(1500, "Griefer", ChangeKind.BROKEN, "stone", 1, 64, 0));
+        List<Change> busy = List.of(change(1602, "Farmer", ChangeKind.BROKEN, "wheat", 7, 64, 0), change(1601, "Farmer", ChangeKind.BROKEN, "wheat", 8, 64, 0));
+        Preview preview = Preview.of(Operation.ROLLBACK, SELECTION, mine, busy, 1, null, chunk -> true, 2000);
+        assertEquals(0, preview.changedByOthers());
+        assertTrue(preview.maybeMoreOthers());
+        assertTrue(preview.costsOthers(), "it has to be confirmed as if there were some");
+        assertFalse(Preview.of(Operation.ROLLBACK, SELECTION, mine, busy, 2, null, chunk -> true, 2000).maybeMoreOthers());
+
+        // The last one read is older than all of it: nothing that matters is missing.
+        List<Change> older = List.of(change(1602, "Farmer", ChangeKind.BROKEN, "wheat", 7, 64, 0), change(1499, "Farmer", ChangeKind.BROKEN, "wheat", 8, 64, 0));
+        assertFalse(Preview.of(Operation.ROLLBACK, SELECTION, mine, older, 1, null, chunk -> true, 2000).maybeMoreOthers());
+    }
+
+    @Test
+    void doneAlreadyIsNothingToDoUnlessItStoppedInTheMiddle() {
+        List<Change> done = List.of(undone(1500, ChangeKind.BROKEN, "stone", 1));
+        assertTrue(preview(Operation.ROLLBACK, done, List.of()).nothingToDo());
+        assertFalse(preview(Operation.RESTORE, done, List.of()).nothingToDo());
+        List<Change> unmarked = List.of(change(1500, "Griefer", ChangeKind.BROKEN, "stone", 1, 64, 0));
+        assertTrue(Preview.of(Operation.RESTORE, SELECTION, unmarked, List.of(), 100, rollback(1800, 1, false), chunk -> true, 2000).nothingToDo());
+        assertFalse(Preview.of(Operation.RESTORE, SELECTION, unmarked, List.of(), 100, rollback(1800, 1, true), chunk -> true, 2000).nothingToDo());
     }
 
     @Test
@@ -91,17 +160,17 @@ class PreviewTest {
         List<Change> done = List.of(
                 new Change(1502, "Griefer", ChangeKind.BROKEN, "stone", 1, "world", 1, 64, 0, true),
                 new Change(1501, "Griefer", ChangeKind.BROKEN, "stone", 1, "world", 2, 64, 0, true));
-        assertEquals(1, Preview.of(Operation.RESTORE, SELECTION, done, List.of(), 100, 1, chunk -> true, 2000).doneByOthers());
-        assertEquals(0, Preview.of(Operation.RESTORE, SELECTION, done, List.of(), 100, 2, chunk -> true, 2000).doneByOthers());
-        assertEquals(0, Preview.of(Operation.RESTORE, SELECTION, done, List.of(), 100, -1, chunk -> true, 2000).doneByOthers());
+        assertEquals(1, Preview.of(Operation.RESTORE, SELECTION, done, List.of(), 100, rollback(1800, 1, false), chunk -> true, 2000).doneByOthers());
+        assertEquals(0, Preview.of(Operation.RESTORE, SELECTION, done, List.of(), 100, rollback(1800, 2, false), chunk -> true, 2000).doneByOthers());
+        assertEquals(0, Preview.of(Operation.RESTORE, SELECTION, done, List.of(), 100, null, chunk -> true, 2000).doneByOthers());
     }
 
     @Test
     void tooManyAndNothing() {
         List<Change> rows = List.of(change(1502, "Griefer", ChangeKind.BROKEN, "stone", 1, 64, 0),
                 change(1501, "Griefer", ChangeKind.BROKEN, "stone", 2, 64, 0));
-        assertTrue(Preview.of(Operation.ROLLBACK, SELECTION, rows, List.of(), 1, -1, chunk -> true, 2000).tooMany());
-        assertFalse(Preview.of(Operation.ROLLBACK, SELECTION, rows, List.of(), 2, -1, chunk -> true, 2000).tooMany());
+        assertTrue(Preview.of(Operation.ROLLBACK, SELECTION, rows, List.of(), 1, null, chunk -> true, 2000).tooMany());
+        assertFalse(Preview.of(Operation.ROLLBACK, SELECTION, rows, List.of(), 2, null, chunk -> true, 2000).tooMany());
         Preview nothing = preview(Operation.ROLLBACK, List.of(), List.of());
         assertTrue(nothing.empty());
         assertEquals(0, nothing.lowest());

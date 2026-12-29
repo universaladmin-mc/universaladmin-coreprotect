@@ -1,5 +1,6 @@
 package dev.universaladmin.coreprotect.gui;
 
+import dev.universaladmin.action.ActionResult;
 import dev.universaladmin.action.ActionTarget;
 import dev.universaladmin.action.ValidationError;
 import dev.universaladmin.core.PlayerRef;
@@ -10,12 +11,15 @@ import dev.universaladmin.coreprotect.log.ChangeKind;
 import dev.universaladmin.coreprotect.log.LookupGate;
 import dev.universaladmin.coreprotect.rollback.Operation;
 import dev.universaladmin.coreprotect.rollback.Preview;
+import dev.universaladmin.coreprotect.rollback.RollbackRecord;
+import dev.universaladmin.coreprotect.rollback.RollbackService;
 import dev.universaladmin.coreprotect.rollback.Selection;
 import dev.universaladmin.gui.AbstractGuiPage;
 import dev.universaladmin.gui.ConfirmationDialog;
 import dev.universaladmin.gui.GuiActions;
 import dev.universaladmin.gui.GuiButton;
 import dev.universaladmin.gui.GuiClickContext;
+import dev.universaladmin.gui.GuiForm;
 import dev.universaladmin.gui.GuiGlass;
 import dev.universaladmin.gui.GuiItem;
 import dev.universaladmin.gui.GuiLayout;
@@ -28,6 +32,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -151,13 +156,18 @@ final class PreviewPage extends AbstractGuiPage {
         if (selection.everybody()) {
             lines.add(text("coreprotect.preview.warn-everybody"));
         }
-        if (preview.changedByOthers() > 0) {
-            lines.add(text("coreprotect.preview.warn-others", Texts.number(preview.changedByOthers())));
+        if (preview.costsOthers()) {
+            lines.add(others(preview));
         }
         if (preview.doneByOthers() > 0) {
             lines.add(text("coreprotect.preview.warn-earlier", Texts.number(preview.doneByOthers())));
         }
         return lines;
+    }
+
+    private Component others(Preview preview) {
+        return text(preview.maybeMoreOthers() ? "coreprotect.preview.warn-others-more" : "coreprotect.preview.warn-others",
+                Texts.number(preview.changedByOthers()));
     }
 
     private void kinds(GuiView view, Player viewer, int row, GuiGlass glass, String label, Map<String, Integer> blocks) {
@@ -209,16 +219,41 @@ final class PreviewPage extends AbstractGuiPage {
         lines.add(text("coreprotect.preview.no-containers"));
         lines.add(text("coreprotect.preview.way-back"));
         ConfirmationDialog.open(viewer, framework, messages, text("coreprotect.preview.title." + operation.key()), lines,
-                ConfirmationDialog.DangerLevel.DANGEROUS, confirmed -> run(confirmed, preview), GuiClickContext::back);
+                ConfirmationDialog.DangerLevel.DANGEROUS, confirmed -> {
+                    if (preview.costsOthers()) {
+                        confirmOverOthers(confirmed.viewer(), preview);
+                    } else {
+                        run(confirmed.viewer(), preview, false);
+                    }
+                }, GuiClickContext::back);
     }
 
-    private void run(GuiClickContext click, Preview preview) {
-        Player viewer = click.viewer();
+    /** Something other players built is at stake: a question of its own, which a second click on the first one does not answer. */
+    private void confirmOverOthers(Player viewer, Preview preview) {
+        GuiForm.builder(text("coreprotect.preview.others.title"))
+                .message(others(preview))
+                .message(text("coreprotect.preview.others.no-way-back"))
+                .open(viewer, text(preview.maybeMoreOthers() ? "coreprotect.preview.others.confirm-more"
+                                : "coreprotect.preview.others.confirm", Texts.number(preview.changedByOthers())), text("gui.cancel"),
+                        yes -> run(viewer, preview, true), () -> open(viewer));
+    }
+
+    private void run(Player viewer, Preview preview, boolean overOthers) {
         PlayerRef recorded = target == null ? null : new PlayerRef(target.id(), People.recorded(target));
-        GuiActions.runAndReport(desk.platform().actionExecutor(), desk.platform().scheduler(), messages, viewer,
-                CoreProtectActions.of(operation), new ChangeBlocksAction.Input(recorded, preview, wayBack), null, () -> { });
+        CompletableFuture<ActionResult<RollbackRecord>> result = desk.platform().actionExecutor().execute(CoreProtectActions.of(operation),
+                GuiActions.contextFor(viewer), new ChangeBlocksAction.Input(recorded, preview, wayBack, overOthers));
         // Shows that it runs, and then the way back.
         new HomePage(desk).open(viewer);
+        Runnable lookAgain = GuiActions.ifStillThere(viewer, () -> open(viewer));
+        result.exceptionally(ActionResult::internalError).thenAccept(outcome -> desk.platform().scheduler().runOnMainThread(() -> {
+            if (!viewer.isOnline()) {
+                return;
+            }
+            GuiActions.report(viewer, messages, outcome, null);
+            if (outcome instanceof ActionResult.Failure<RollbackRecord> failure && RollbackService.OUTDATED.equals(failure.messageKey())) {
+                lookAgain.run();
+            }
+        }));
     }
 
     /** What the API cannot do: the command that can, filled in, to look over and send. */

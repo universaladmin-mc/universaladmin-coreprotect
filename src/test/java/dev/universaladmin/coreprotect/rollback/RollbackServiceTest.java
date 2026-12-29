@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.universaladmin.action.ActionResult;
+import dev.universaladmin.core.PlayerRef;
 import dev.universaladmin.coreprotect.MemoryLog;
 import dev.universaladmin.coreprotect.log.Area;
 import dev.universaladmin.coreprotect.log.BlockLog;
@@ -18,6 +19,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -138,9 +140,70 @@ class RollbackServiceTest {
         log.state = LogState.PURGING;
         assertEquals("coreprotect.state.purging", failure(service().run(preview, 0, "Nick").get(5, TimeUnit.SECONDS)));
         log.state = LogState.READY;
-        log.applied = BlockLog.Applied.DONE;
+        log.applied = null;
         assertTrue(service().running().isEmpty());
         success(service().run(preview, 0, "Nick").get(5, TimeUnit.SECONDS));
+    }
+
+    @Test
+    void whatWasRolledBackAlreadyIsSetAgain() throws Exception {
+        run(Operation.ROLLBACK, 0);
+        // The owner builds something else where the stone and the TNT were, then the griefer is back.
+        log.with(change(1600, "Owner", ChangeKind.PLACED, "bricks", 1, 64, 0), change(1601, "Owner", ChangeKind.PLACED, "chest", 0, 70, 0),
+                change(1700, "Griefer", ChangeKind.BROKEN, "glass", 5, 64, 0));
+
+        Preview second = service().preview(Operation.ROLLBACK, SELECTION, 0);
+        assertEquals(3, second.entries(), "CoreProtect does every entry of the selection, whatever it is marked as");
+        assertEquals(3, second.blocks());
+        assertEquals(2, second.alreadyDone());
+        assertEquals(2, second.changedByOthers());
+    }
+
+    @Test
+    void theWayBackSetsWhatWasNeverRolledBack() throws Exception {
+        RollbackRecord first = success(run(Operation.ROLLBACK, 0));
+        log.with(change(2100, "Griefer", ChangeKind.PLACED, "tnt", 6, 64, 0), change(2200, "Owner", ChangeKind.BROKEN, "tnt", 6, 64, 0));
+
+        Preview way = service().preview(Operation.RESTORE, first.selection(), first.id());
+        assertEquals(3, way.entries());
+        assertEquals(1, way.alreadyDone());
+        assertEquals(2, way.appearing().get("tnt"));
+        assertEquals(1, way.changedByOthers(), "the owner cleaned that up");
+    }
+
+    @Test
+    void aLogThatIsBusyAfterwardsMakesItNoFailure() throws Exception {
+        Preview preview = service().preview(Operation.ROLLBACK, SELECTION, 0);
+        log.whileApplying = () -> log.silent = 1;
+        assertEquals(2, success(service().run(preview, 0, "Nick").get(10, TimeUnit.SECONDS)).entries());
+        assertEquals(1, service().history().all().size());
+    }
+
+    @Test
+    void moreThanThePreviewShowedIsNotDone() throws Exception {
+        Preview preview = service().preview(Operation.ROLLBACK, SELECTION, 0);
+        log.with(change(1600, "Griefer", ChangeKind.BROKEN, "stone", 5, 64, 0));
+        assertEquals("coreprotect.rollback.changed", failure(service().run(preview, 0, "Nick").get(5, TimeUnit.SECONDS)));
+
+        Preview again = service().preview(Operation.ROLLBACK, SELECTION, 0);
+        log.with(change(1700, "Owner", ChangeKind.PLACED, "bricks", 1, 64, 0));
+        assertEquals("coreprotect.rollback.changed", failure(service().run(again, 0, "Nick").get(5, TimeUnit.SECONDS)));
+        assertFalse(log.entries().stream().anyMatch(Change::rolledBack));
+        success(run(Operation.ROLLBACK, 0));
+    }
+
+    @Test
+    void oneThatStoppedInTheMiddleCanBeTakenBack() throws Exception {
+        log.applied = BlockLog.Applied.ABORTED;
+        ActionResult<RollbackRecord> stopped = run(Operation.ROLLBACK, 0);
+        assertEquals("coreprotect.rollback.aborted", failure(stopped));
+
+        RollbackRecord half = service().history().latest().orElseThrow();
+        assertEquals(List.of(String.valueOf(half.id())), ((ActionResult.Failure<RollbackRecord>) stopped).messageArgs());
+        // Nothing is marked in the log, but some blocks may be changed: every one has to be set.
+        log.applied = null;
+        success(run(Operation.RESTORE, half.id()));
+        assertTrue(service().history().find(half.id()).orElseThrow().undone());
     }
 
     @Test
@@ -153,6 +216,143 @@ class RollbackServiceTest {
         assertFalse(Files.readString(folder.resolve("data/rollbacks.yml")).contains("*"), "no YAML references");
         assertEquals(2, again.all().getFirst().id());
         assertEquals(2, again.find(1).orElseThrow().undoneBy());
+    }
+
+    /** What the server knows if it stops while the world is being changed. */
+    @Test
+    void oneTheServerStoppedInIsKnownAfterwards() throws Exception {
+        Path file = folder.resolve("data/rollbacks.yml");
+        List<RollbackRecord> onDisk = new ArrayList<>();
+        List<String> said = new ArrayList<>();
+        Logger logger = Logger.getAnonymousLogger();
+        logger.setUseParentHandlers(false);
+        logger.addHandler(new java.util.logging.Handler() {
+            @Override
+            public void publish(java.util.logging.LogRecord line) {
+                said.add(line.getMessage());
+            }
+
+            @Override
+            public void flush() {
+            }
+
+            @Override
+            public void close() {
+            }
+        });
+        RollbackService stopping = new RollbackService(log, () -> new Limits(Duration.ofDays(7), 50, 5),
+                new RollbackHistory(new YamlRollbackStore(file, logger)), (world, chunks) -> chunks, () -> 2000L, logger);
+        log.whileApplying = () -> {
+            stopping.close();
+            onDisk.addAll(new YamlRollbackStore(file, logger).load());
+            assertTrue(stopping.history().all().isEmpty(), "nobody can take back what still runs");
+        };
+        stopping.run(stopping.preview(Operation.ROLLBACK, SELECTION, 0), 0, "Nick").get(10, TimeUnit.SECONDS);
+
+        assertEquals(1, onDisk.size());
+        assertTrue(onDisk.getFirst().partial());
+        assertEquals(1, said.size());
+        assertTrue(said.getFirst().contains("rollback #1 by Nick") && said.getFirst().contains("/admin blocks undo 1"), said.getFirst());
+        assertFalse(new YamlRollbackStore(file, logger).load().getFirst().partial(), "it got to its end after all");
+    }
+
+    /** Once the plugin is gone, everything fails - which says nothing new, and must not look like an error of its own. */
+    @Test
+    void whatFailsBecauseTheServerStoppedIsStillKnown() throws Exception {
+        CountDownLatch failed = new CountDownLatch(1);
+        log.whileApplying = () -> {
+            service().close();
+            failed.countDown();
+            throw new IllegalStateException("zip file closed");
+        };
+        CompletableFuture<ActionResult<RollbackRecord>> result = service().run(service().preview(Operation.ROLLBACK, SELECTION, 0), 0, "Nick");
+        assertTrue(failed.await(5, TimeUnit.SECONDS));
+        while (service().running().isPresent()) {
+            Thread.onSpinWait();
+        }
+        assertFalse(result.isDone());
+        assertTrue(new YamlRollbackStore(folder.resolve("data/rollbacks.yml"), Logger.getAnonymousLogger()).load().getFirst().partial());
+    }
+
+    /** What is done must not get lost, with everything that is said about it, because the log has not noted it yet. */
+    @Test
+    void whatIsDoneIsReportedBeforeEverythingIsGone() throws Exception {
+        CountDownLatch done = new CountDownLatch(1);
+        Preview preview = service().preview(Operation.ROLLBACK, SELECTION, 0);
+        log.whileApplying = () -> {
+            log.silent = Integer.MAX_VALUE;
+            done.countDown();
+        };
+        CompletableFuture<ActionResult<RollbackRecord>> result = service().run(preview, 0, "Nick");
+        assertTrue(done.await(5, TimeUnit.SECONDS));
+        while (service().history().all().isEmpty()) {
+            Thread.onSpinWait();
+        }
+        service().close();
+        assertTrue(result.isDone());
+        assertFalse(success(result.join()).partial());
+    }
+
+    @Test
+    void nothingBeginsOnceTheServerStops() throws Exception {
+        Preview preview = service().preview(Operation.ROLLBACK, SELECTION, 0);
+        CountDownLatch looking = new CountDownLatch(1);
+        CountDownLatch go = new CountDownLatch(1);
+        RollbackService stopping = new RollbackService(log, () -> new Limits(Duration.ofDays(7), 50, 5), service().history(), (world, chunks) -> {
+            looking.countDown();
+            try {
+                assertTrue(go.await(10, TimeUnit.SECONDS));
+            } catch (InterruptedException e) {
+                throw new IllegalStateException(e);
+            }
+            return chunks;
+        }, () -> 2000L, Logger.getAnonymousLogger());
+        CompletableFuture<ActionResult<RollbackRecord>> result = stopping.run(preview, 0, "Nick");
+        assertTrue(looking.await(5, TimeUnit.SECONDS));
+        Thread closing = new Thread(stopping::close);
+        closing.start();
+        closing.join(500);
+        go.countDown();
+        assertInstanceOf(ActionResult.Failure.class, result.get(5, TimeUnit.SECONDS));
+        closing.join();
+        assertFalse(log.entries().stream().anyMatch(Change::rolledBack));
+    }
+
+    @Test
+    void anErrorOnTheWayLeavesSomethingToTakeBack() throws Exception {
+        log.whileApplying = () -> {
+            throw new IllegalStateException("expected in this test");
+        };
+        assertEquals("coreprotect.rollback.aborted", failure(run(Operation.ROLLBACK, 0)));
+        assertTrue(service().history().latest().orElseThrow().partial());
+    }
+
+    @Test
+    void whatDidNotBeginIsNotKept() throws Exception {
+        log.applied = BlockLog.Applied.NOT_STARTED;
+        assertEquals("coreprotect.rollback.not-started", failure(run(Operation.ROLLBACK, 0)));
+        assertTrue(service().history().all().isEmpty());
+        assertTrue(new YamlRollbackStore(folder.resolve("data/rollbacks.yml"), Logger.getAnonymousLogger()).load().isEmpty());
+    }
+
+    @Test
+    void aWayBackThatStoppedInTheMiddleCanBeTriedAgain() throws Exception {
+        RollbackRecord first = success(run(Operation.ROLLBACK, 0));
+        log.applied = BlockLog.Applied.ABORTED;
+        assertEquals("coreprotect.rollback.aborted", failure(run(Operation.RESTORE, first.id())));
+        assertFalse(service().history().find(first.id()).orElseThrow().undone());
+        log.applied = null;
+        success(run(Operation.RESTORE, first.id()));
+        assertTrue(service().history().find(first.id()).orElseThrow().undone());
+    }
+
+    @Test
+    void whoItWasAboutIsKeptToo() throws Exception {
+        PlayerRef griefer = new PlayerRef(UUID.randomUUID(), "Griefer");
+        Selection selection = new Selection(SELECTION.names(), SELECTION.since(), SELECTION.area(), griefer);
+        success(service().run(service().preview(Operation.ROLLBACK, selection, 0), 0, "Nick").get(10, TimeUnit.SECONDS));
+        RollbackRecord loaded = new YamlRollbackStore(folder.resolve("data/rollbacks.yml"), Logger.getAnonymousLogger()).load().getFirst();
+        assertEquals(selection, loaded.selection());
     }
 
     @Test
@@ -183,7 +383,7 @@ class RollbackServiceTest {
             }
         });
         for (int i = 0; i < 40; i++) {
-            history.add(Operation.ROLLBACK, SELECTION, "Nick", 2000, 1, 0);
+            history.finish(history.begin(Operation.ROLLBACK, SELECTION, "Nick", 2000, 1, 0), 1);
         }
         assertEquals(RollbackHistory.KEPT, history.all().size());
         assertEquals(40, history.all().getFirst().id());

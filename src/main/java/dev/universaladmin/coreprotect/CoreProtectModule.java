@@ -60,11 +60,12 @@ final class CoreProtectModule implements Module {
             .build();
 
     private final BlockLog log;
-    private final RollbackHistory.Store store;
+    /** One for as long as the plugin runs: a rollback goes on when the module is switched off. */
+    private final RollbackHistory history;
 
-    CoreProtectModule(BlockLog log, RollbackHistory.Store store) {
+    CoreProtectModule(BlockLog log, RollbackHistory history) {
         this.log = log;
-        this.store = store;
+        this.history = history;
     }
 
     @Override
@@ -81,7 +82,7 @@ final class CoreProtectModule implements Module {
         SettingsService settings = platform.settings();
         LookupGate gate = new LookupGate(() -> settings.get(CoreProtectSettings.LOOKUP_TIME_LIMIT), context.logger());
         context.resources().closeable(gate);
-        RollbackService rollbacks = new RollbackService(log, () -> CoreProtectSettings.limits(settings), new RollbackHistory(store),
+        RollbackService rollbacks = new RollbackService(log, () -> CoreProtectSettings.limits(settings), history,
                 (world, chunks) -> loadedChunks(platform, world, chunks), () -> System.currentTimeMillis() / 1000, context.logger());
         context.resources().closeable(rollbacks);
         Desk desk = new Desk(platform, log, gate, rollbacks, new Texts(platform.messages()));

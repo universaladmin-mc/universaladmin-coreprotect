@@ -31,11 +31,30 @@ public interface BlockLog {
     /** What others than the people of {@code selection} did to blocks in its area since it begins, newest first. */
     List<Change> blocksByOthers(Selection selection, int limit) throws BlockLogException;
 
-    /** Rolls back or restores the blocks of {@code selection} and waits until the world has changed. */
+    /**
+     * Rolls back or restores the blocks of {@code selection} and waits until
+     * the world has changed. It goes by the entries alone: every one of them
+     * is done, also those that are marked as rolled back (or restored) and
+     * those somebody else has built over since.
+     */
     Applied apply(Operation operation, Selection selection) throws BlockLogException;
 
-    /** How {@link #apply} ended. */
-    enum Applied {
+    /**
+     * How {@link #apply} ended.
+     *
+     * @param entries how many entries it was about, 0 unless it is done
+     */
+    record Applied(Outcome outcome, int entries) {
+
+        public static final Applied NOT_STARTED = new Applied(Outcome.NOT_STARTED, 0);
+        public static final Applied ABORTED = new Applied(Outcome.ABORTED, 0);
+
+        public static Applied done(int entries) {
+            return new Applied(Outcome.DONE, entries);
+        }
+    }
+
+    enum Outcome {
         DONE,
         /** Nothing was changed: something else is using the log, e.g. a rollback somebody started with a command. */
         NOT_STARTED,

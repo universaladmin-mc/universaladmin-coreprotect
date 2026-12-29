@@ -21,10 +21,13 @@ public final class MemoryLog implements BlockLog {
 
     private final List<Change> entries = new ArrayList<>();
     public volatile LogState state = LogState.READY;
-    public volatile Applied applied = Applied.DONE;
+    /** How a rollback ends, {@code null} for a good end. */
+    public volatile Applied applied;
     /** Runs while a rollback changes the world. */
     public volatile Runnable whileApplying = () -> { };
     public volatile int questions;
+    /** How many of the next questions get no answer, as if the database was busy. */
+    public volatile int silent;
 
     public static Change change(long time, String who, ChangeKind kind, String what, int x, int y, int z) {
         return new Change(time, who, kind, what, 1, WORLD, x, y, z, false);
@@ -58,8 +61,11 @@ public final class MemoryLog implements BlockLog {
 
     @Override
     public List<Change> blocksIn(Selection selection, int limit) throws BlockLogException {
-        return ask(entry -> isBlock(entry) && selection.covers(entry)
-                && (selection.everybody() || selection.names().contains(entry.who())), 0, limit);
+        return ask(selected(selection), 0, limit);
+    }
+
+    private static Predicate<Change> selected(Selection selection) {
+        return entry -> isBlock(entry) && selection.covers(entry) && (selection.everybody() || selection.names().contains(entry.who()));
     }
 
     @Override
@@ -73,6 +79,10 @@ public final class MemoryLog implements BlockLog {
 
     private synchronized List<Change> ask(Predicate<Change> wanted, int offset, int limit) throws BlockLogException {
         questions++;
+        if (silent > 0) {
+            silent--;
+            throw new BlockLogException(state);
+        }
         if (state != LogState.READY) {
             throw new BlockLogException(state);
         }
@@ -85,13 +95,15 @@ public final class MemoryLog implements BlockLog {
             throw new BlockLogException(state);
         }
         whileApplying.run();
-        if (applied == Applied.DONE) {
+        if (applied == null) {
             synchronized (this) {
-                entries.replaceAll(entry -> isBlock(entry) && selection.covers(entry)
-                        && (selection.everybody() || selection.names().contains(entry.who()))
+                Predicate<Change> selected = selected(selection);
+                int changed = (int) entries.stream().filter(selected).count();
+                entries.replaceAll(entry -> selected.test(entry)
                         ? new Change(entry.time(), entry.who(), entry.kind(), entry.what(), entry.amount(), entry.world(),
                                 entry.x(), entry.y(), entry.z(), operation == Operation.ROLLBACK)
                         : entry);
+                return Applied.done(changed);
             }
         }
         return applied;

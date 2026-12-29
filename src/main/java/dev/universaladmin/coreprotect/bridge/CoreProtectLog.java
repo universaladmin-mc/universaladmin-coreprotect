@@ -173,7 +173,7 @@ final class CoreProtectLog implements BlockLog {
         if (rows == null) {
             return Applied.ABORTED;
         }
-        return rows.isEmpty() ? Applied.NOT_STARTED : Applied.DONE;
+        return rows.isEmpty() ? Applied.NOT_STARTED : Applied.done(rows.size());
     }
 
     /** The API's "time" for everything from {@code since} on; what it counts from is a second before the first entry. */

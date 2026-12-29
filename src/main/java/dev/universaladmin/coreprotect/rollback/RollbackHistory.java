@@ -1,10 +1,17 @@
 package dev.universaladmin.coreprotect.rollback;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
-/** The last rollbacks of this server, newest first, so that each can still be taken back after a restart. */
+/**
+ * The last rollbacks of this server, newest first, so that each can still be
+ * taken back after a restart. One is written down before it changes anything:
+ * if the server stops in the middle of it, it is known afterwards as
+ * {@linkplain RollbackRecord#partial() partial}.
+ */
 public final class RollbackHistory {
 
     static final int KEPT = 27;
@@ -19,6 +26,8 @@ public final class RollbackHistory {
 
     private final Store store;
     private final List<RollbackRecord> records;
+    /** What changes the world right now, by number. */
+    private final Map<Integer, RollbackRecord> begun = new LinkedHashMap<>();
     private int lastId;
 
     public RollbackHistory(Store store) {
@@ -40,15 +49,49 @@ public final class RollbackHistory {
         return records.stream().filter(entry -> !entry.undone()).findFirst();
     }
 
-    /** Remembers a finished one and marks the one it took back. */
-    synchronized RollbackRecord add(Operation operation, Selection selection, String by, long at, int entries, int wayBack) {
-        RollbackRecord added = new RollbackRecord(++lastId, operation, selection, by, at, entries, wayBack, 0);
-        records.replaceAll(entry -> entry.id() == wayBack ? entry.undoneBy(added.id()) : entry);
-        records.addFirst(added);
+    /** Those that change the world right now; {@link #all()} has them once they are over. */
+    synchronized List<RollbackRecord> begun() {
+        return List.copyOf(begun.values());
+    }
+
+    /** Writes down one that is about to change the world. */
+    synchronized RollbackRecord begin(Operation operation, Selection selection, String by, long at, int entries, int wayBack) {
+        RollbackRecord record = new RollbackRecord(++lastId, operation, selection, by, at, entries, wayBack, 0, true);
+        begun.put(record.id(), record);
+        save();
+        return record;
+    }
+
+    /** It did not change anything after all. */
+    synchronized void drop(RollbackRecord record) {
+        begun.remove(record.id());
+        save();
+    }
+
+    /** It is done; marks the one it took back. */
+    synchronized RollbackRecord finish(RollbackRecord record, int entries) {
+        records.replaceAll(entry -> entry.id() == record.wayBack() ? entry.undoneBy(record.id()) : entry);
+        return over(record.finished(entries));
+    }
+
+    /** It stopped in the middle. The one it was to take back still stands: that can be tried again. */
+    synchronized RollbackRecord stopped(RollbackRecord record) {
+        return over(record);
+    }
+
+    private RollbackRecord over(RollbackRecord record) {
+        begun.remove(record.id());
+        records.addFirst(record);
         while (records.size() > KEPT) {
             records.removeLast();
         }
-        store.save(List.copyOf(records));
-        return added;
+        save();
+        return record;
+    }
+
+    private void save() {
+        List<RollbackRecord> all = new ArrayList<>(begun.values());
+        all.addAll(records);
+        store.save(all);
     }
 }

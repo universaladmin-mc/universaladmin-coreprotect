@@ -14,6 +14,7 @@ import dev.universaladmin.localization.MessageKey;
 import dev.universaladmin.scheduler.TaskScheduler;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import org.bukkit.Bukkit;
@@ -22,6 +23,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.data.Waterlogged;
 import org.bukkit.entity.Player;
 
 /** Brings a staff member to an entry of the block log - next to the block, not into it. */
@@ -34,6 +36,9 @@ public final class TeleportAction implements Action<TeleportAction.Input, Void> 
             return world + " " + x + " " + y + " " + z;
         }
     }
+
+    /** Solid, but nothing to stand on. */
+    private static final Set<Material> HOT = Set.of(Material.MAGMA_BLOCK, Material.CACTUS, Material.CAMPFIRE, Material.SOUL_CAMPFIRE);
 
     private final TaskScheduler scheduler;
 
@@ -111,16 +116,16 @@ public final class TeleportAction implements Action<TeleportAction.Input, Void> 
     private static SafeSpot.Blocks around(World world, Input input) {
         return new SafeSpot.Blocks() {
             @Override
-            public boolean free(int x, int y, int z) {
+            public SafeSpot.Room room(int x, int y, int z) {
                 Block block = at(x, y, z);
-                return block != null && block.isPassable() && block.getType() != Material.LAVA && block.getType() != Material.FIRE
-                        && block.getType() != Material.SOUL_FIRE;
+                return block == null ? SafeSpot.Room.NONE : SafeSpot.room(block.getType(), block.isPassable(),
+                        block.getBlockData() instanceof Waterlogged water && water.isWaterlogged());
             }
 
             @Override
             public boolean solid(int x, int y, int z) {
                 Block block = at(x, y, z);
-                return block != null && block.isSolid() && block.getType() != Material.MAGMA_BLOCK && block.getType() != Material.CACTUS;
+                return block != null && block.isSolid() && !HOT.contains(block.getType());
             }
 
             @Override

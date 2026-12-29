@@ -25,7 +25,20 @@ class BanFollowUpTest {
     }
 
     private static Optional<String> griefer(AuditEvent.Builder event) {
-        return BanFollowUp.griefer(event.build(), WORDS);
+        return BanFollowUp.griefer(event.build(), WORDS, player -> Optional.empty()).map(BanFollowUp.Griefer::name);
+    }
+
+    @Test
+    void whatWasDoneUnderANickIsOfferedUnderTheNick() {
+        AuditEvent.Builder banned = event("moderation.ban", STAFF, "Griefing");
+        BanFollowUp.Griefer griefer = BanFollowUp.griefer(banned.build(), WORDS, player -> Optional.of("Hidden")).orElseThrow();
+        assertEquals(List.of("Griefer", "Hidden"), griefer.names(true), "still worn while the ban is recorded");
+        assertEquals(List.of("Griefer"), griefer.names(false), "nobody learns the nick of somebody here");
+
+        banned.metadata(Map.of("arg.1", "Griefing", "target-nick", "Hidden"));
+        griefer = BanFollowUp.griefer(banned.build(), WORDS, player -> Optional.empty()).orElseThrow();
+        assertEquals(List.of("Griefer", "Hidden"), griefer.names(true));
+        assertEquals(List.of("Hidden"), griefer.names(false), "nor who is behind a nick");
     }
 
     @Test
