@@ -9,6 +9,7 @@ import dev.universaladmin.coreprotect.gui.HomePage;
 import dev.universaladmin.coreprotect.gui.RollbackForm;
 import dev.universaladmin.coreprotect.log.Area;
 import dev.universaladmin.coreprotect.rollback.Operation;
+import dev.universaladmin.coreprotect.rollback.RollbackRecord;
 import dev.universaladmin.localization.MessageKey;
 import dev.universaladmin.permission.PermissionNode;
 import java.time.Duration;
@@ -102,8 +103,14 @@ final class BlocksCommand extends BaseAdminCommand {
             }
             id = given.get();
         }
-        HomePage.undoable(desk, id).ifPresentOrElse(entry -> HomePage.undo(desk, viewer, entry, page -> page.open(viewer)),
-                () -> invocation.reply("coreprotect.command.nothing-to-undo"));
+        Optional<RollbackRecord> entry = HomePage.undoable(desk, id);
+        if (entry.isEmpty()) {
+            invocation.reply("coreprotect.command.nothing-to-undo");
+            return;
+        }
+        desk.rollbacks().history().stoppedOver(entry.get().id()).ifPresentOrElse(
+                stopped -> invocation.reply("coreprotect.command.stopped-first", String.valueOf(stopped.id()), String.valueOf(entry.get().id())),
+                () -> HomePage.undo(desk, viewer, entry.get(), page -> page.open(viewer)));
     }
 
     private static boolean refused(CommandInvocation invocation, PermissionNode permission) {

@@ -34,13 +34,13 @@ public final class ChangeBlocksAction implements Action<ChangeBlocksAction.Input
      * @param target     the player it is about, {@code null} for everybody or something that is not a player
      * @param preview    what was shown and confirmed
      * @param wayBack    the entry of the history this takes back, 0 for none
-     * @param overOthers whether it was confirmed that what other players did there since gets lost
+     * @param withLosses whether it was confirmed that what the preview says gets lost for good
      * @param entries    how many entries it changed, for the audit log: what it writes is made from this afterwards
      */
-    public record Input(PlayerRef target, Preview preview, int wayBack, boolean overOthers, AtomicInteger entries) {
+    public record Input(PlayerRef target, Preview preview, int wayBack, boolean withLosses, AtomicInteger entries) {
 
-        public Input(PlayerRef target, Preview preview, int wayBack, boolean overOthers) {
-            this(target, preview, wayBack, overOthers, new AtomicInteger(preview.entries()));
+        public Input(PlayerRef target, Preview preview, int wayBack, boolean withLosses) {
+            this(target, preview, wayBack, withLosses, new AtomicInteger(preview.entries()));
         }
     }
 
@@ -80,9 +80,12 @@ public final class ChangeBlocksAction implements Action<ChangeBlocksAction.Input
                 && !context.actor().hasPermission(CoreProtectPermissions.ROLLBACK_EVERYBODY)) {
             return Optional.of(ValidationError.of(FailureReason.NOT_PERMITTED, MessageKey.of("coreprotect.rollback.needs-player")));
         }
-        if (input.preview().costsOthers() && !input.overOthers()) {
-            return Optional.of(ValidationError.of(FailureReason.VALIDATION, MessageKey.of("coreprotect.rollback.others"),
-                    input.preview().changedByOthers()));
+        Preview preview = input.preview();
+        if (preview.losesSomething() && !input.withLosses()) {
+            return Optional.of(preview.costsOthers()
+                    ? ValidationError.of(FailureReason.VALIDATION, MessageKey.of("coreprotect.rollback.others"), preview.changedByOthers())
+                    : ValidationError.of(FailureReason.VALIDATION, MessageKey.of("coreprotect.rollback.contents"),
+                            preview.emptied() + preview.maybeEmptied()));
         }
         return rollbacks.limits().check(input.preview(), input.wayBack() != 0, rollbacks.now()).or(rollbacks::busy);
     }
@@ -139,12 +142,19 @@ public final class ChangeBlocksAction implements Action<ChangeBlocksAction.Input
         if (preview.costsOthers()) {
             numbers.put("blocks-of-others", preview.changedByOthers());
         }
+        if (preview.emptiesContainers()) {
+            numbers.put("containers-emptied", preview.emptied());
+            numbers.put("containers-not-looked-into", preview.maybeEmptied());
+        }
         if (input.wayBack() != 0) {
             numbers.put("way-back-of", input.wayBack());
         }
         if (result instanceof ActionResult.Success<RollbackRecord> done) {
             numbers.put("changed-entries", done.value().entries());
             numbers.put("number", done.value().id());
+        } else if (result instanceof ActionResult.Failure<RollbackRecord> stopped
+                && (RollbackService.ABORTED.equals(stopped.messageKey()) || RollbackService.STOPPED.equals(stopped.messageKey()))) {
+            numbers.put("number", stopped.messageArgs().getFirst());
         }
         return AuditDetails.builder().world(area.world()).position(new AuditPosition(area.x(), area.y(), area.z())).metadata(numbers).build();
     }

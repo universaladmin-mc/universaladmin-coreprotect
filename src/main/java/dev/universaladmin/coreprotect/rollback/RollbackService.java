@@ -18,10 +18,13 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Previews rollbacks and restores and runs them, one at a time on the whole
@@ -32,6 +35,10 @@ public final class RollbackService implements AutoCloseable {
 
     /** More happened there since the preview: it has to be looked at again. */
     public static final MessageKey OUTDATED = MessageKey.of("coreprotect.rollback.changed");
+
+    /** The two ways to stop in the middle; the number of the entry in the history comes with them. */
+    public static final MessageKey ABORTED = MessageKey.of("coreprotect.rollback.aborted");
+    public static final MessageKey STOPPED = MessageKey.of("coreprotect.rollback.stopped");
 
     /** How often, and for how long, it looks whether the log has noted what was done. */
     private static final long NOTED_EVERY_MILLIS = 250;
@@ -48,30 +55,39 @@ public final class RollbackService implements AutoCloseable {
     public record Running(Operation operation, Selection selection, String by, long since, int entries) {
     }
 
-    /** Finds out which of these chunks are loaded - asked on a background thread. */
+    /** Looks at the world as it is - asked on a background thread. */
     @FunctionalInterface
-    public interface LoadedChunks {
-        Set<Preview.Chunk> of(String world, Set<Preview.Chunk> chunks);
+    public interface Sight {
+
+        /** @param kinds the kinds of blocks the log names, to say which of them can hold items */
+        Site look(String world, Set<Preview.Block> blocks, Set<String> kinds);
     }
 
     private final BlockLog log;
     private final Supplier<Limits> limits;
     private final RollbackHistory history;
-    private final LoadedChunks loadedChunks;
+    private final Sight sight;
     private final LongSupplier clock;
+    private final BooleanSupplier serverStops;
     private final Logger logger;
     private final ExecutorService worker = Executors.newSingleThreadExecutor(LookupGate.daemons("UniversalAdmin CoreProtect rollback"));
     private final AtomicReference<Running> running = new AtomicReference<>();
+    /** What whoever started the last one waits for. */
+    private volatile CompletableFuture<ActionResult<RollbackRecord>> answer = new CompletableFuture<>();
     private volatile boolean closed;
 
-    /** @param clock now, in seconds since 1970 */
-    public RollbackService(BlockLog log, Supplier<Limits> limits, RollbackHistory history, LoadedChunks loadedChunks,
-            LongSupplier clock, Logger logger) {
+    /**
+     * @param clock       now, in seconds since 1970
+     * @param serverStops whether the whole server is on its way down, not only this module
+     */
+    public RollbackService(BlockLog log, Supplier<Limits> limits, RollbackHistory history, Sight sight,
+            LongSupplier clock, BooleanSupplier serverStops, Logger logger) {
         this.log = log;
         this.limits = limits;
         this.history = history;
-        this.loadedChunks = loadedChunks;
+        this.sight = sight;
         this.clock = clock;
+        this.serverStops = serverStops;
         this.logger = logger;
     }
 
@@ -101,8 +117,9 @@ public final class RollbackService implements AutoCloseable {
         int max = limits().maxEntries();
         List<Change> rows = log.blocksIn(selection, max + 1);
         List<Change> others = rows.isEmpty() || selection.everybody() ? List.of() : log.blocksByOthers(selection, max + 1);
-        Set<Preview.Chunk> loaded = loadedChunks.of(selection.area().world(), Preview.chunksOf(rows));
-        return Preview.of(operation, selection, rows, others, max, history.find(wayBack).orElse(null), loaded::contains, now());
+        Set<String> kinds = Stream.concat(rows.stream(), others.stream()).map(Change::what).collect(Collectors.toSet());
+        Site site = sight.look(selection.area().world(), Preview.blocksOf(rows), kinds);
+        return Preview.of(operation, selection, rows, others, max, history.find(wayBack).orElse(null), site, now());
     }
 
     /**
@@ -117,6 +134,7 @@ public final class RollbackService implements AutoCloseable {
             return CompletableFuture.completedFuture(alreadyRunning());
         }
         CompletableFuture<ActionResult<RollbackRecord>> result = new CompletableFuture<>();
+        answer = result;
         try {
             worker.execute(() -> {
                 ActionResult<RollbackRecord> outcome;
@@ -188,7 +206,7 @@ public final class RollbackService implements AutoCloseable {
                 history.drop(record);
                 yield ActionResult.failure(FailureReason.CONFLICT, MessageKey.of("coreprotect.rollback.not-started"));
             }
-            case ABORTED -> ActionResult.failure(FailureReason.INTERNAL_ERROR, MessageKey.of("coreprotect.rollback.aborted"),
+            case ABORTED -> ActionResult.failure(FailureReason.INTERNAL_ERROR, ABORTED,
                     String.valueOf(history.stopped(record).id()));
             case DONE -> {
                 // The world is changed: from here on it is done, whatever the log has to say.
@@ -267,6 +285,10 @@ public final class RollbackService implements AutoCloseable {
             logger.warning("The " + record.operation().key() + " #" + record.id() + " by " + record.by() + " (" + record.entries()
                     + " entries) is still running. If the server stops now, only some of the blocks are changed; it can be taken "
                     + "back afterwards with /admin blocks undo " + record.id() + ".");
+            if (serverStops.getAsBoolean()) {
+                // Now or never: the audit log is still there, but not for much longer.
+                answer.complete(ActionResult.failure(FailureReason.INTERNAL_ERROR, STOPPED, String.valueOf(record.id())));
+            }
         }
     }
 }

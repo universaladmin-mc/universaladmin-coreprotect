@@ -156,18 +156,27 @@ final class PreviewPage extends AbstractGuiPage {
         if (selection.everybody()) {
             lines.add(text("coreprotect.preview.warn-everybody"));
         }
-        if (preview.costsOthers()) {
-            lines.add(others(preview));
-        }
+        lines.addAll(losses(preview));
         if (preview.doneByOthers() > 0) {
             lines.add(text("coreprotect.preview.warn-earlier", Texts.number(preview.doneByOthers())));
         }
         return lines;
     }
 
-    private Component others(Preview preview) {
-        return text(preview.maybeMoreOthers() ? "coreprotect.preview.warn-others-more" : "coreprotect.preview.warn-others",
-                Texts.number(preview.changedByOthers()));
+    /** What no way back brings back. */
+    private List<Component> losses(Preview preview) {
+        List<Component> lines = new ArrayList<>();
+        if (preview.costsOthers()) {
+            lines.add(text(preview.maybeMoreOthers() ? "coreprotect.preview.warn-others-more" : "coreprotect.preview.warn-others",
+                    Texts.number(preview.changedByOthers())));
+        }
+        if (preview.emptied() > 0) {
+            lines.add(text("coreprotect.preview.warn-contents", Texts.number(preview.emptied())));
+        }
+        if (preview.maybeEmptied() > 0) {
+            lines.add(text("coreprotect.preview.warn-contents-unloaded", Texts.number(preview.maybeEmptied())));
+        }
+        return lines;
     }
 
     private void kinds(GuiView view, Player viewer, int row, GuiGlass glass, String label, Map<String, Integer> blocks) {
@@ -220,28 +229,41 @@ final class PreviewPage extends AbstractGuiPage {
         lines.add(text("coreprotect.preview.way-back"));
         ConfirmationDialog.open(viewer, framework, messages, text("coreprotect.preview.title." + operation.key()), lines,
                 ConfirmationDialog.DangerLevel.DANGEROUS, confirmed -> {
-                    if (preview.costsOthers()) {
-                        confirmOverOthers(confirmed.viewer(), preview);
+                    if (preview.losesSomething()) {
+                        confirmLosses(confirmed.viewer(), preview);
                     } else {
                         run(confirmed.viewer(), preview, false);
                     }
                 }, GuiClickContext::back);
     }
 
-    /** Something other players built is at stake: a question of its own, which a second click on the first one does not answer. */
-    private void confirmOverOthers(Player viewer, Preview preview) {
-        GuiForm.builder(text("coreprotect.preview.others.title"))
-                .message(others(preview))
-                .message(text("coreprotect.preview.others.no-way-back"))
-                .open(viewer, text(preview.maybeMoreOthers() ? "coreprotect.preview.others.confirm-more"
-                                : "coreprotect.preview.others.confirm", Texts.number(preview.changedByOthers())), text("gui.cancel"),
-                        yes -> run(viewer, preview, true), () -> open(viewer));
+    /**
+     * What others built, or what is in containers, is at stake: a question of
+     * its own, which a second click on the first one does not answer.
+     */
+    private void confirmLosses(Player viewer, Preview preview) {
+        String containers = Texts.number(preview.emptied() + preview.maybeEmptied());
+        String others = Texts.number(preview.changedByOthers());
+        GuiForm.Builder form = GuiForm.builder(text(preview.costsOthers() ? "coreprotect.preview.others.title" : "coreprotect.preview.contents.title"));
+        losses(preview).forEach(form::message);
+        Component yes;
+        if (!preview.emptiesContainers()) {
+            form.message(text("coreprotect.preview.others.no-way-back"));
+            yes = text(preview.maybeMoreOthers() ? "coreprotect.preview.others.confirm-more" : "coreprotect.preview.others.confirm", others);
+        } else if (!preview.costsOthers()) {
+            form.message(text("coreprotect.preview.contents.no-way-back"));
+            yes = text("coreprotect.preview.contents.confirm", containers);
+        } else {
+            form.message(text("coreprotect.preview.contents.no-way-back-both"));
+            yes = text("coreprotect.preview.contents.confirm-both", others + (preview.maybeMoreOthers() ? "+" : ""), containers);
+        }
+        form.open(viewer, yes, text("gui.cancel"), answers -> run(viewer, preview, true), () -> open(viewer));
     }
 
-    private void run(Player viewer, Preview preview, boolean overOthers) {
+    private void run(Player viewer, Preview preview, boolean withLosses) {
         PlayerRef recorded = target == null ? null : new PlayerRef(target.id(), People.recorded(target));
         CompletableFuture<ActionResult<RollbackRecord>> result = desk.platform().actionExecutor().execute(CoreProtectActions.of(operation),
-                GuiActions.contextFor(viewer), new ChangeBlocksAction.Input(recorded, preview, wayBack, overOthers));
+                GuiActions.contextFor(viewer), new ChangeBlocksAction.Input(recorded, preview, wayBack, withLosses));
         // Shows that it runs, and then the way back.
         new HomePage(desk).open(viewer);
         Runnable lookAgain = GuiActions.ifStillThere(viewer, () -> open(viewer));

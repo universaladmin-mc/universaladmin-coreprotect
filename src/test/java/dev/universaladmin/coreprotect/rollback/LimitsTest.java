@@ -8,10 +8,13 @@ import dev.universaladmin.coreprotect.log.Area;
 import dev.universaladmin.coreprotect.log.ChangeKind;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class LimitsTest {
 
+    private static final Site SITE = new Site(Set.of(), Map.of(), Set.of());
     private static final long NOW = 1_000_000;
     private static final Limits LIMITS = new Limits(Duration.ofHours(24), 50, 10);
 
@@ -48,12 +51,12 @@ class LimitsTest {
     @Test
     void whatThePreviewShowsIsCheckedToo() {
         Preview preview = Preview.of(Operation.ROLLBACK, selection(3600, 10),
-                List.of(change(NOW - 10, "Griefer", ChangeKind.BROKEN, "stone", 0, 64, 0)), List.of(), 10, null, chunk -> true, NOW);
+                List.of(change(NOW - 10, "Griefer", ChangeKind.BROKEN, "stone", 0, 64, 0)), List.of(), 10, null, SITE, NOW);
         assertEquals("allowed", check(preview, NOW + 600));
         assertEquals("coreprotect.rollback.preview-old", check(preview, NOW + 601));
         assertEquals("coreprotect.rollback.nothing", check(Preview.of(Operation.ROLLBACK, selection(3600, 10), List.of(), List.of(),
-                10, null, chunk -> true, NOW), NOW));
+                10, null, SITE, NOW), NOW));
         assertEquals("coreprotect.rollback.too-many", check(Preview.of(Operation.ROLLBACK, selection(3600, 10),
-                List.of(change(NOW - 10, "Griefer", ChangeKind.BROKEN, "stone", 0, 64, 0)), List.of(), 0, null, chunk -> true, NOW), NOW));
+                List.of(change(NOW - 10, "Griefer", ChangeKind.BROKEN, "stone", 0, 64, 0)), List.of(), 0, null, SITE, NOW), NOW));
     }
 }

@@ -134,12 +134,15 @@ public final class HomePage extends AbstractGuiPage {
             lore.add(text("coreprotect.home.undone", Texts.number(entry.undoneBy())));
             return GuiItem.of(Material.GUNPOWDER, name, lore);
         }
-        lore.add(state == LogState.READY ? text("coreprotect.home.click-undo") : desk.texts().state(state, desk.log().version()));
+        Optional<RollbackRecord> stopped = desk.rollbacks().history().stoppedOver(entry.id());
+        lore.add(stopped.isPresent() ? text("coreprotect.home.stopped-first", Texts.number(stopped.get().id()))
+                : state == LogState.READY ? text("coreprotect.home.click-undo") : desk.texts().state(state, desk.log().version()));
         return GuiItem.of(icon, name, lore);
     }
 
     private void undo(GuiClickContext click, RollbackRecord entry) {
-        if (desk.log().state() == LogState.READY && undoable(desk, entry.id()).isPresent()) {
+        if (desk.log().state() == LogState.READY && undoable(desk, entry.id()).isPresent()
+                && desk.rollbacks().history().stoppedOver(entry.id()).isEmpty()) {
             undo(desk, click.viewer(), entry, click::open);
         }
     }

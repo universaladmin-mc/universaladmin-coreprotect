@@ -18,9 +18,10 @@ newer.
   who did what around a place.
 - Rollbacks and restores of blocks: a form, always a preview with the numbers,
   a confirmation that repeats them, a second question if other players would
-  lose what they did there since, limits for time, radius and size, one at a
-  time, and a button to take it back - also after a restart, and also one that
-  stopped in the middle. Every one is in the audit log.
+  lose what they did there since or if containers would be emptied that are not
+  empty, limits for time, radius and size, one at a time, and a button to take
+  it back - also after a restart, and also one that stopped in the middle.
+  Every one is in the audit log.
 - A line in the chat after a ban for griefing, to look up what the player did.
 - Permissions of their own for looking, for what is in containers, for
   teleporting, for rollbacks and for rollbacks without a player.

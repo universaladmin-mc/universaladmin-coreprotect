@@ -70,6 +70,7 @@ coreprotect:
       restore: "<white>Restore #{0}: {1}"
     undone: "<gray>Taken back by #{0}"
     partial: "<red>Stopped in the middle: some blocks are changed, others are not."
+    stopped-first: "<yellow>#{0} was to take this back and stopped in the middle. Take back #{0} first."
     all: "<white>All of them: {0}"
     click-undo: "<yellow>Click: take it back (preview first)"
   changes:
@@ -151,6 +152,8 @@ coreprotect:
     warn-everybody: "<gold>This is about everybody, not about one player."
     warn-others: "<gold>Other players have changed {0} of these blocks since. What they did there will be lost."
     warn-others-more: "<gold>Blocks other players have changed since: {0}, possibly more - too much happened here to read all of it. What they did there will be lost."
+    warn-contents: "<gold>Containers that are emptied, with something in them right now: {0}. What is in them will be lost, whoever put it there."
+    warn-contents-unloaded: "<gold>Containers that are emptied in chunks that are not loaded: {0}. If something is in them, it will be lost."
     warn-earlier: "<gold>Entries from an earlier rollback: {0}. They are restored as well."
     confirm:
       rollback: "<red>Roll back: {0} block(s)"
@@ -162,6 +165,12 @@ coreprotect:
       no-way-back: "<gray>Their blocks do not come back either if you take this back later."
       confirm: "<red>Overwrite {0} block(s) of other players"
       confirm-more: "<red>Overwrite {0} or more blocks of other players"
+    contents:
+      title: "<red>Give up what is in the containers?"
+      no-way-back: "<gray>It does not come back either if you take this back later."
+      no-way-back-both: "<gray>None of this comes back if you take the whole thing back later."
+      confirm: "<red>Empty {0} container(s)"
+      confirm-both: "<red>Overwrite {0} block(s), empty {1} container(s)"
     no-containers: "<gray>What was in containers does not come back."
     way-back: "<gray>Afterwards you can take it back in the block log."
     change: "<white>Change it"
@@ -182,8 +191,10 @@ coreprotect:
     nothing: "<yellow>There is nothing to change."
     not-started: "<red>CoreProtect did not start it - another rollback may be running. Nothing was changed."
     aborted: "<red>CoreProtect stopped in the middle: some blocks are changed, others are not. <click:run_command:''/admin blocks undo {0}''><hover:show_text:''<gray>Shows a preview first''><yellow>[<u>Take it back</u>]</yellow></hover></click> <gray>After that you can try again."
+    stopped: "<red>The server went down in the middle of it: some blocks are changed, others are not. Take back #{0} in the block log."
     changed: "<yellow>More has happened there since the preview. Nothing was changed - look at the new numbers first."
     others: "<red>Other players have changed {0} of these blocks since. That has to be confirmed as well - open the preview again."
+    contents: "<red>This empties up to {0} container(s), and what is in them will be lost. That has to be confirmed as well - open the preview again."
     running:
       rollback: "<yellow>A rollback by {0} is still running. Wait until it is done."
       restore: "<yellow>A restore by {0} is still running. Wait until it is done."
@@ -214,6 +225,7 @@ coreprotect:
     description: "Shows who broke, placed or took what, and rolls it back."
     radius: "<red>The radius has to be between 1 and {0}."
     nothing-to-undo: "<yellow>There is no such rollback, or it was taken back already."
+    stopped-first: "<yellow>#{0} was to take back #{1} and stopped in the middle. Take back #{0} first: <click:run_command:''/admin blocks undo {0}''><hover:show_text:''<gray>Shows a preview first''>[<u>Take it back</u>]</hover></click>"
 audit:
   entry:
     coreprotect:

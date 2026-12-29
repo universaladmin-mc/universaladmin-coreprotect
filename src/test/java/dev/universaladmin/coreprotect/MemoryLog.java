@@ -8,11 +8,16 @@ import dev.universaladmin.coreprotect.log.ChangeSource;
 import dev.universaladmin.coreprotect.log.LogState;
 import dev.universaladmin.coreprotect.log.Query;
 import dev.universaladmin.coreprotect.rollback.Operation;
+import dev.universaladmin.coreprotect.rollback.Preview;
 import dev.universaladmin.coreprotect.rollback.Selection;
+import dev.universaladmin.coreprotect.rollback.Site;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 /** A block log in memory that behaves like the real one, as far as this extension relies on it. */
 public final class MemoryLog implements BlockLog {
@@ -28,6 +33,8 @@ public final class MemoryLog implements BlockLog {
     public volatile int questions;
     /** How many of the next questions get no answer, as if the database was busy. */
     public volatile int silent;
+    /** The containers with something in them. */
+    public volatile Map<Preview.Block, String> filled = Map.of();
 
     public static Change change(long time, String who, ChangeKind kind, String what, int x, int y, int z) {
         return new Change(time, who, kind, what, 1, WORLD, x, y, z, false);
@@ -40,6 +47,11 @@ public final class MemoryLog implements BlockLog {
 
     public synchronized List<Change> entries() {
         return List.copyOf(entries);
+    }
+
+    /** The world to it: everything is loaded. */
+    public Site look(String world, Set<Preview.Block> blocks, Set<String> kinds) {
+        return new Site(blocks.stream().map(Preview.Block::chunk).collect(Collectors.toSet()), filled, Set.of("chest"));
     }
 
     @Override

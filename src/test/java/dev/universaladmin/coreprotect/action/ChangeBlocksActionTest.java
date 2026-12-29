@@ -14,6 +14,7 @@ import dev.universaladmin.core.PlayerRef;
 import dev.universaladmin.coreprotect.CoreProtectPermissions;
 import dev.universaladmin.coreprotect.MemoryLog;
 import dev.universaladmin.coreprotect.log.Area;
+import dev.universaladmin.coreprotect.log.BlockLog;
 import dev.universaladmin.coreprotect.log.ChangeKind;
 import dev.universaladmin.coreprotect.rollback.Limits;
 import dev.universaladmin.coreprotect.rollback.Operation;
@@ -25,6 +26,7 @@ import dev.universaladmin.coreprotect.rollback.Selection;
 import dev.universaladmin.permission.PermissionNode;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
@@ -51,7 +53,7 @@ class ChangeBlocksActionTest {
                 @Override
                 public void save(List<RollbackRecord> records) {
                 }
-            }), (world, chunks) -> chunks, () -> now, Logger.getAnonymousLogger());
+            }), log::look, () -> now, () -> false, Logger.getAnonymousLogger());
     private final ActionDefinition<ChangeBlocksAction.Input, RollbackRecord> action =
             ChangeBlocksAction.definition(Operation.ROLLBACK, rollbacks, "coreprotect");
 
@@ -107,6 +109,17 @@ class ChangeBlocksActionTest {
     }
 
     @Test
+    void whatIsInContainersIsAQuestionOfItsOwnToo() throws Exception {
+        Set<PermissionNode> normal = Set.of(CoreProtectPermissions.ROLLBACK);
+        log.with(change(1600, "Griefer", ChangeKind.PLACED, "chest", 3, 64, 0));
+        assertEquals("allowed", validate(normal, GRIEFER, preview(Operation.ROLLBACK, "Griefer"), false));
+        log.filled = Map.of(new Preview.Block(3, 64, 0), "chest");
+        Preview preview = preview(Operation.ROLLBACK, "Griefer");
+        assertEquals("coreprotect.rollback.contents", validate(normal, GRIEFER, preview, false));
+        assertEquals("allowed", validate(normal, GRIEFER, preview, true));
+    }
+
+    @Test
     void theAuditLogGetsWhatWasReallyChanged() throws Exception {
         ChangeBlocksAction.Input input = new ChangeBlocksAction.Input(GRIEFER, preview(Operation.ROLLBACK, "Griefer"), 0, false);
         log.whileApplying = () -> log.with(change(1900, "Griefer", ChangeKind.BROKEN, "stone", 3, 64, 0)); // right in between
@@ -114,6 +127,15 @@ class ChangeBlocksActionTest {
         assertInstanceOf(ActionResult.Success.class, action.action().execute(context, input).get(10, TimeUnit.SECONDS));
         assertEquals("Rolled back 2 block changes of Griefer within 20 blocks of world 0 0", action.auditSummary().apply(input));
         assertEquals(2, action.auditArgs().apply(input).getFirst());
+    }
+
+    @Test
+    void theAuditLogHasTheNumberOfOneThatStopped() throws Exception {
+        ChangeBlocksAction.Input input = new ChangeBlocksAction.Input(GRIEFER, preview(Operation.ROLLBACK, "Griefer"), 0, false);
+        log.applied = BlockLog.Applied.ABORTED;
+        ActionContext context = new ActionContext(Actor.player(UUID.randomUUID(), "Nick", permission -> true), Source.GUI);
+        ActionResult<RollbackRecord> stopped = action.action().execute(context, input).get(10, TimeUnit.SECONDS);
+        assertEquals("1", action.auditDetails().apply(input, stopped).metadata().get("number"));
     }
 
     @Test

@@ -74,13 +74,17 @@ is busy, the menu says that it did not answer - never that nothing happened.
 2. **The confirmation** repeats these numbers. Without having seen a preview
    nobody can start one, and a preview is good for ten minutes. If more has
    happened there by then, nothing is changed and you get the new numbers.
-3. **A second question** follows if other players would lose what they did there
-   since, and says on how many blocks. That does not come back when you take the
-   rollback back.
+3. **A second question** follows if something would be lost for good: what other
+   players have built or changed on these blocks since, and what is in
+   containers that vanish or are emptied, whoever put it there. It says how many
+   blocks and how many containers. In chunks that are not loaded nobody looks
+   into the containers; those are counted separately, as they may hold something.
+   None of this comes back when you take the rollback back.
 4. **The way back** is a restore of exactly the same selection, also if the
    player has another name by then. **Block log** in `/admin` keeps the last 27,
    also after a restart, and also one that stopped in the middle because of
-   CoreProtect or because the server went down.
+   CoreProtect or because the server went down. If that was itself a way back,
+   take it back first, then the rollback before it.
 
 Only one runs at a time on the whole server. It changes the world on the main
 thread, as with CoreProtect's own command: a very large one can be felt for a
@@ -140,6 +144,13 @@ can be changed in UniversalAdmin's own `lang/en_US.yml` and `de_DE.yml`.
 - **Blocks only:** CoreProtect's API does not offer the contents of containers
   for a rollback. A rolled back chest comes back empty; the preview has a button
   that puts CoreProtect's own command for the items into your chat.
+- **What is emptied:** CoreProtect does the entries one by one and empties a
+  container as soon as one of them takes it away - also a chest that is there
+  again at the end, and also the other half of a double chest. A chest that only
+  came back and is set once more keeps what is in it.
+- **The last second:** CoreProtect writes its log with a short delay. A block
+  that somebody places in the second before your last yes may be missing in the
+  numbers, and is overwritten all the same.
 - **Left out on purpose:** chat messages, commands and the texts of signs are in
   CoreProtect's log, too, but are never shown here.
 - **Nicks:** CoreProtect knows players by the name everybody saw at that moment.

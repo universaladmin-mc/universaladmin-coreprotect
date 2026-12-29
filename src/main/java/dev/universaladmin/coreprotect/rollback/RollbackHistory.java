@@ -49,6 +49,11 @@ public final class RollbackHistory {
         return records.stream().filter(entry -> !entry.undone()).findFirst();
     }
 
+    /** The one that was to take back {@code id}, stopped in the middle and still stands: it has to be taken back first. */
+    public synchronized Optional<RollbackRecord> stoppedOver(int id) {
+        return records.stream().filter(entry -> entry.wayBack() == id && entry.partial() && !entry.undone()).findFirst();
+    }
+
     /** Those that change the world right now; {@link #all()} has them once they are over. */
     synchronized List<RollbackRecord> begun() {
         return List.copyOf(begun.values());
