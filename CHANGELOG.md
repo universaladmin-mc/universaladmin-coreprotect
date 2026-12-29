@@ -21,7 +21,7 @@ newer.
   lose what they did there since or if containers would be emptied that are not
   empty, limits for time, radius and size, one at a time, and a button to take
   it back - also after a restart, and also one that stopped in the middle.
-  Every one is in the audit log.
+  Every one is in the audit log, unless the server crashes meanwhile.
 - A line in the chat after a ban for griefing, to look up what the player did.
 - Permissions of their own for looking, for what is in containers, for
   teleporting, for rollbacks and for rollbacks without a player.

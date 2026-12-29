@@ -86,6 +86,10 @@ is busy, the menu says that it did not answer - never that nothing happened.
    CoreProtect or because the server went down. If that was itself a way back,
    take it back first, then the rollback before it.
 
+Every one is in the audit log with its numbers, also one that stopped in the
+middle. Only if the server crashes or is killed meanwhile, the entry is missing
+there; the block log menu still has it.
+
 Only one runs at a time on the whole server. It changes the world on the main
 thread, as with CoreProtect's own command: a very large one can be felt for a
 moment. `coreprotect.rollback.max-entries` is the limit for that.
