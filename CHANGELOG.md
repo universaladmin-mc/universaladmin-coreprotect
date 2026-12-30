@@ -2,6 +2,21 @@
 
 Format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [1.0.3] - 2026-12-30
+
+### Fixed
+
+- "Roll back" on the page of `#tnt`, of other causes and of players only
+  CoreProtect remembers led staff without
+  `universaladmin.coreprotect.rollback.everybody` into a form that refused them
+  in the end. The button is grey for them now and says why. The same goes for
+  taking back such a rollback, or one for everybody.
+- The preview of a rollback that is done already said "Blocks that change: 3"
+  above a grey button with "There is nothing to change". It says 0 now, and how
+  many entries are rolled back already.
+- Two titles were wider than the window: the one with a long player name in
+  German, and the one with the coordinates of a place.
+
 ## [1.0.2] - 2026-12-30
 
 ### Fixed

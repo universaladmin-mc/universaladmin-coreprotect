@@ -70,7 +70,7 @@ is busy, the menu says that it did not answer - never that nothing happened.
    which area and between which heights, how many chunks are not loaded, and how
    many of these blocks other players have changed since. CoreProtect goes by
    the entries alone: what is rolled back already is set once more, and the
-   preview says how much that is.
+   preview says how much that is. If all of it is, there is nothing to change.
 2. **The confirmation** repeats these numbers. Without having seen a preview
    nobody can start one, and a preview is good for ten minutes. If more has
    happened there by then, nothing is changed and you get the new numbers.
@@ -116,7 +116,7 @@ They work in the game, not on the console. `/co` stays CoreProtect's.
 | `universaladmin.coreprotect.containers` | operators | Also seeing opened containers and items taken out or put in |
 | `universaladmin.coreprotect.teleport` | operators | Teleporting to an entry |
 | `universaladmin.coreprotect.rollback` | operators | Rolling back and restoring what one player did |
-| `universaladmin.coreprotect.rollback.everybody` | operators | With the one above: the same without naming a player, for causes such as `#tnt`, and for players only CoreProtect remembers |
+| `universaladmin.coreprotect.rollback.everybody` | operators | With the one above: the same without naming a player, for causes such as `#tnt`, and for players only CoreProtect remembers. Without it these buttons are grey |
 
 With UniversalAdmin 2.6 or newer the
 [staff ranks](https://universaladmin-mc.github.io/UniversalAdmin/user/team/#in-the-extensions)

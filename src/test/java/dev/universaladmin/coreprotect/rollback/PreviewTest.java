@@ -409,6 +409,27 @@ class PreviewTest {
     }
 
     @Test
+    void whereNothingIsLeftToDoNothingIsShownToChange() {
+        List<Change> done = List.of(undone(1501, ChangeKind.PLACED, "chest", 17), undone(1500, ChangeKind.BROKEN, "stone", 1));
+        Preview shown = preview(Operation.ROLLBACK, done, List.of(change(1600, "Owner", ChangeKind.PLACED, "bricks", 1, 64, 0))).asShown();
+
+        assertEquals(0, shown.blocks());
+        assertEquals(0, shown.chunks());
+        assertEquals(0, shown.unloadedChunks());
+        assertFalse(shown.losesSomething());
+        assertEquals(2, shown.entries());
+        assertEquals(2, shown.alreadyDone());
+        assertTrue(shown.nothingToDo());
+
+        Preview partly = preview(Operation.ROLLBACK, List.of(change(1700, "Griefer", ChangeKind.BROKEN, "dirt", 5, 64, 0), done.getLast()), List.of());
+        assertEquals(partly, partly.asShown());
+        Preview wayBack = Preview.of(Operation.RESTORE, SELECTION, List.of(change(1500, "Griefer", ChangeKind.BROKEN, "stone", 1, 64, 0)), List.of(),
+                100, rollback(1800, 1, true), ALL, 2000);
+        assertEquals(1, wayBack.asShown().blocks(), "nobody knows how far that one got");
+        assertEquals(2, Preview.of(Operation.ROLLBACK, SELECTION, done, List.of(), 1, null, ALL, 2000).asShown().blocks(), "there is more than was read");
+    }
+
+    @Test
     void aRestoreSaysWhenItBringsBackMoreThanItsRollbackDid() {
         List<Change> done = List.of(
                 new Change(1502, "Griefer", ChangeKind.BROKEN, "stone", 1, "world", 1, 64, 0, true),

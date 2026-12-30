@@ -75,7 +75,7 @@ coreprotect:
     click-undo: "<yellow>Click: take it back (preview first)"
   changes:
     title-of: "<gold>What did {0} do?"
-    title-at: "<gold>What happened at {0} / {1}?"
+    title-at: "<gold>Place: {0} / {1}"
     empty: "<white>Nothing found"
     empty-unknown: "<yellow>This server does not know a player called {0}. Is it spelled right?"
     empty-hint: "<gray>Try a longer time, another place or everything instead of one kind."
@@ -143,6 +143,9 @@ coreprotect:
     already:
       rollback: "<gray>Already rolled back, will be set again: {0}"
       restore: "<gray>Not rolled back, will be set again: {0}"
+    done:
+      rollback: "<gray>Already rolled back: {0}"
+      restore: "<gray>Not rolled back: {0}"
     chunks: "<white>Chunks: {0}"
     all-loaded: "<gray>All of them are loaded."
     unloaded: "<yellow>Not loaded: {0}, with {1} of the blocks. They get loaded for this."
@@ -183,6 +186,7 @@ coreprotect:
     button-hint: "<gray>Undoes what one player did here. You see a preview first."
     button-hint-of: "<gray>Undoes what {0} did. You see a preview first."
     needs-player: "<red>Name a player. You do not have the permission to do this for everybody."
+    needs-everybody: "<red>For this you need the permission to roll back for everybody."
     radius-too-big: "<red>At most {0} blocks to each side are allowed."
     time-too-long: "<red>At most {0} back is allowed."
     preview-old: "<red>This preview is older than 10 minutes. Click Refresh."

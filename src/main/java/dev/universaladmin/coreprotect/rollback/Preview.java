@@ -48,6 +48,18 @@ public record Preview(
         return empty() || alreadyDone == entries && !unfinished;
     }
 
+    /**
+     * What there is to say about it: the numbers are those of setting everything once more, but where all of it is as
+     * wanted already, nobody can start that.
+     */
+    public Preview asShown() {
+        if (tooMany || !nothingToDo()) {
+            return this;
+        }
+        return new Preview(operation, selection, entries, Map.of(), Map.of(), 0, 0, 0, alreadyDone, doneByOthers,
+                new Losses(Set.of(), false, Set.of(), Set.of()), unfinished, people, false, 0, 0, madeAt);
+    }
+
     /** In how many places something other players did since would be lost. */
     public int changedByOthers() {
         return losses.changes().size();

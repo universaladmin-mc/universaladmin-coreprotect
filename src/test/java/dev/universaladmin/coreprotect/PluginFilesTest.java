@@ -8,9 +8,7 @@ import dev.universaladmin.coreprotect.action.CoreProtectActions;
 import dev.universaladmin.coreprotect.log.ChangeKind;
 import dev.universaladmin.coreprotect.log.LogState;
 import dev.universaladmin.coreprotect.rollback.Operation;
-import dev.universaladmin.localization.MessageBundles;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.text.MessageFormat;
@@ -105,7 +103,7 @@ class PluginFilesTest {
         }
         for (Operation operation : Operation.values()) {
             for (String text : List.of("form.%s.title", "form.%s.intro", "home.running.%s", "home.done.%s", "preview.title.%s", "preview.already.%s",
-                    "preview.confirm.%s", "rollback.running.%s", "result.%s", "result.%s-everybody")) {
+                    "preview.done.%s", "preview.confirm.%s", "rollback.running.%s", "result.%s", "result.%s-everybody")) {
                 wanted.add("coreprotect." + text.formatted(operation.key()));
             }
         }
@@ -163,9 +161,7 @@ class PluginFilesTest {
         return result;
     }
 
-    private static Map<String, String> bundled(String locale) throws Exception {
-        try (var in = PluginFilesTest.class.getResourceAsStream("/lang/" + locale + ".yml")) {
-            return MessageBundles.read(new String(in.readAllBytes(), StandardCharsets.UTF_8));
-        }
+    private static Map<String, String> bundled(String locale) {
+        return TestMessages.bundled(locale);
     }
 }

@@ -312,8 +312,16 @@ public final class ChangesPage extends AbstractGuiPage {
                 who != null ? text("coreprotect.rollback.button-hint-of", who) : text("coreprotect.rollback.button-hint")));
         GuiButton button = new GuiButton(item, CoreProtectPermissions.ROLLBACK, click -> new RollbackForm(desk, Operation.ROLLBACK, click::open,
                 () -> redraw(click.viewer(), Reading.NOTHING)).open(click.viewer(), who != null ? who : "", span, area));
+        if (rollbackNeedsMore(viewer)) {
+            button = new GuiButton(item.unavailable(text("coreprotect.rollback.needs-everybody")), CoreProtectPermissions.ROLLBACK, ignored -> { });
+        }
         view.place(ROLLBACK_SLOT, target == null ? button
                 : button.against(CoreProtectActions.ROLLBACK, ActionTarget.player(target.id(), People.recorded(target))), viewer);
+    }
+
+    /** For a cause, or a player only the log remembers, the form would refuse {@code viewer}. */
+    boolean rollbackNeedsMore(Player viewer) {
+        return who != null && target == null && !viewer.hasPermission(CoreProtectPermissions.ROLLBACK_EVERYBODY.value());
     }
 
     private GuiButton kindButton(Player viewer) {

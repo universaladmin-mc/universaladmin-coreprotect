@@ -86,7 +86,7 @@ final class PreviewPage extends AbstractGuiPage {
             }
             view.clearContentArea();
             if (answer instanceof LookupGate.Found<Preview>(Preview preview)) {
-                show(view, viewer, preview);
+                show(view, viewer, preview.asShown());
             } else {
                 view.place(GuiLayout.contentSlot(MIDDLE), Answers.problem(desk, answer));
             }
@@ -98,7 +98,7 @@ final class PreviewPage extends AbstractGuiPage {
         facts.add(GuiButton.display(GuiItem.of(Material.FILLED_MAP, text("coreprotect.preview.what", desk.texts().who(selection)), what(preview))));
         facts.add(GuiButton.display(GuiItem.of(Material.BRICKS, text("coreprotect.preview.blocks", count(preview, preview.blocks())), numbers(preview))));
         facts.add(GuiButton.display(GuiItem.of(Material.GRASS_BLOCK, text("coreprotect.preview.chunks", count(preview, preview.chunks())),
-                List.of(chunks(preview)))));
+                preview.chunks() == 0 ? List.of() : List.of(chunks(preview)))));
         warnings(preview).forEach(line -> facts.add(GuiButton.display(
                 GuiItem.glass(GuiGlass.ORANGE, text("coreprotect.preview.warning"), List.of(line)))));
         GuiRows.place(view, viewer, 0, 0, GuiGlass.LIGHT_BLUE, text("coreprotect.preview.row-facts"), facts);
@@ -112,7 +112,7 @@ final class PreviewPage extends AbstractGuiPage {
                             .open(click.viewer(), target != null ? target.name() : selection.who(),
                                     selection.reach(desk.rollbacks().now()), selection.area())), viewer);
         }
-        view.place(GuiRows.slot(3, 4), confirmButton(preview), viewer);
+        view.place(GuiRows.slot(3, 4), confirmButton(viewer, preview), viewer);
         view.place(GuiRows.slot(3, 6), GuiButton.of(GuiItem.of(Material.CHEST, text("coreprotect.preview.containers"),
                 List.of(text("coreprotect.preview.containers-hint"), text("coreprotect.preview.containers-click"))),
                 click -> offerContainers(click.viewer())), viewer);
@@ -133,19 +133,20 @@ final class PreviewPage extends AbstractGuiPage {
         return lines;
     }
 
-    private List<Component> numbers(Preview preview) {
+    List<Component> numbers(Preview preview) {
         List<Component> lines = new ArrayList<>();
         lines.add(text("coreprotect.preview.appearing", count(preview, preview.appearingBlocks())));
         lines.add(text("coreprotect.preview.disappearing", count(preview, preview.disappearingBlocks())));
         lines.add(text("coreprotect.preview.entries", count(preview, preview.entries())));
-        if (!preview.empty()) {
+        if (preview.chunks() > 0) {
             lines.add(text("coreprotect.preview.heights", Texts.number(preview.lowest()), Texts.number(preview.highest())));
         }
         if (selection.everybody()) {
             lines.add(text("coreprotect.preview.people", Texts.number(preview.people())));
         }
         if (preview.alreadyDone() > 0) {
-            lines.add(text("coreprotect.preview.already." + operation.key(), Texts.number(preview.alreadyDone())));
+            lines.add(text((preview.blocks() == 0 ? "coreprotect.preview.done." : "coreprotect.preview.already.") + operation.key(),
+                    Texts.number(preview.alreadyDone())));
         }
         return lines;
     }
@@ -206,10 +207,18 @@ final class PreviewPage extends AbstractGuiPage {
 
     // --- Doing it ----------------------------------------------------------------
 
-    private GuiButton confirmButton(Preview preview) {
+    /** The way back of a rollback for everybody can be looked at by those who may not do it. */
+    boolean needsMore(Player viewer) {
+        return (target == null || selection.aboutNoPlayer()) && !viewer.hasPermission(CoreProtectPermissions.ROLLBACK_EVERYBODY.value());
+    }
+
+    private GuiButton confirmButton(Player viewer, Preview preview) {
         GuiItem item = GuiItem.of(operation == Operation.ROLLBACK ? Material.TNT : Material.GOLDEN_APPLE,
                 text("coreprotect.preview.confirm." + operation.key(), count(preview, preview.blocks())),
                 List.of(text("coreprotect.preview.confirm-hint")));
+        if (needsMore(viewer)) {
+            return GuiButton.display(item.unavailable(text("coreprotect.rollback.needs-everybody")));
+        }
         Optional<ValidationError> refused = desk.rollbacks().limits().check(preview, wayBack != 0, desk.rollbacks().now())
                 .or(desk.rollbacks()::busy);
         if (refused.isPresent()) {
