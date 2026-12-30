@@ -118,8 +118,15 @@ They work in the game, not on the console. `/co` stays CoreProtect's.
 | `universaladmin.coreprotect.rollback` | operators | Rolling back and restoring what one player did |
 | `universaladmin.coreprotect.rollback.everybody` | operators | With the one above: the same without naming a player, for causes such as `#tnt`, and for players only CoreProtect remembers |
 
-Staff ranks count here, too: whoever may not act against somebody cannot roll
-back their blocks either.
+With UniversalAdmin 2.6 or newer the
+[staff ranks](https://universaladmin-mc.github.io/UniversalAdmin/user/team/#in-the-extensions)
+bring them along: helpers look up blocks and kills, moderators also look into
+containers and teleport, admins also roll back what one player did, owners have
+all of them. On an updated server that starts once `ranks.rights-version` is
+`"2.6"`. Before that, give them out with your permission plugin.
+
+The ranks count for rollbacks, too: whoever may not act against somebody cannot
+roll back their blocks either.
 
 A lookup shows everything the log has, with name, time and coordinates: also
 what vanished staff did, and also to those who may not teleport there. Give
