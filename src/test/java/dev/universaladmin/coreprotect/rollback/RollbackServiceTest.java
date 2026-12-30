@@ -4,6 +4,7 @@ import static dev.universaladmin.coreprotect.MemoryLog.change;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.universaladmin.action.ActionResult;
@@ -58,6 +59,12 @@ class RollbackServiceTest {
     @AfterEach
     void close() {
         service().close();
+        // The service does not wait for one that has begun, and that one still writes into the folder at its end.
+        assertTimeoutPreemptively(Duration.ofSeconds(20), () -> {
+            while (service().running().isPresent()) {
+                Thread.onSpinWait();
+            }
+        });
     }
 
     private ActionResult<RollbackRecord> run(Operation operation, int wayBack) throws Exception {
